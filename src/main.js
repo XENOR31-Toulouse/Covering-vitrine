@@ -26,39 +26,59 @@ document.querySelectorAll("[data-reveal], .footer .filet, .section > .container 
 // ---------- En-têtes des pages intérieures : le filet se trace à l'arrivée ----------
 document.querySelectorAll("[data-page-head]").forEach((h) => setTimeout(() => h.setAttribute("data-ready", ""), 60));
 
-// ---------- Haut de la page d'accueil : la voiture en 3D ----------
+// ---------- Accueil : le showroom, la voiture en 3D ----------
+const showroom = document.querySelector("[data-showroom]");
 const hero = document.querySelector("[data-hero]");
-if (hero) {
+if (showroom && hero) {
   setTimeout(() => hero.setAttribute("data-ready", ""), 60);
 
   const buttons = [...document.querySelectorAll(".teinte")];
   const press = (name) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finish === name)));
   press("brillant");
 
+  // Avancement du parcours des prestations : 0 en haut de page, +1 par prestation traversée
+  const steps = [...showroom.querySelectorAll("[data-step]")].filter((el) => el !== showroom);
+  const progress = () => {
+    const h = innerHeight;
+    return steps.reduce((p, el) => { const r = el.getBoundingClientRect(); return p + Math.min(1, Math.max(0, (h * 0.8 - r.top) / r.height)); }, 0);
+  };
+  let onProgress = () => {};
+  const track = () => {
+    const p = progress();
+    showroom.dataset.step = String(p > 0 ? Math.min(steps.length, Math.ceil(p)) : 0);
+    showroom.style.setProperty("--tour", (p / steps.length).toFixed(4));
+    onProgress(p);
+  };
+  addEventListener("scroll", track, { passive: true });
+  addEventListener("resize", track);
+  track();
+
   const hasWebGL = () => {
     try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
   };
 
   if (hasWebGL()) {
-    const canvas = hero.querySelector("[data-canvas]");
+    const canvas = showroom.querySelector("[data-canvas]");
     import("./car.js").then(({ createCarScene, FINISHES }) =>
-      createCarScene({ canvas, host: canvas.parentElement, reducedMotion, onReady: () => hero.setAttribute("data-3d", "on") })
+      createCarScene({ canvas, host: canvas.parentElement, reducedMotion, onReady: () => showroom.setAttribute("data-3d", "on") })
         .then((car) => {
+          onProgress = (p) => car.scrub(p);
+          track();
           const order = Object.keys(FINISHES);
           let auto = !reducedMotion, timer = null;
           const choose = (name) => { press(name); car.setFinish(name); };
-          // Intro : la voiture arrive en mat, puis le rouge brillant se pose
-          setTimeout(() => choose("brillant"), reducedMotion ? 0 : 900);
+          // Intro : la voiture arrive en mat pendant que le studio s'allume, puis le rouge brillant se pose
+          setTimeout(() => choose("brillant"), reducedMotion ? 0 : 1300);
           buttons.forEach((b) => b.addEventListener("click", () => { auto = false; clearInterval(timer); choose(b.dataset.finish); }));
           // Tant qu'on ne touche à rien, les finitions défilent
           if (auto) timer = setInterval(() => {
-            if (!auto || document.hidden || window.scrollY > innerHeight * 0.8) return;
+            if (!auto || document.hidden || car.inTour || window.scrollY > innerHeight * 0.5) return;
             choose(order[(order.indexOf(car.current) + 1) % order.length]);
           }, 5200);
         }))
-      .catch((err) => { console.error(err); hero.setAttribute("data-3d", "off"); });
+      .catch((err) => { console.error(err); showroom.setAttribute("data-3d", "off"); });
   } else {
-    hero.setAttribute("data-3d", "off");
+    showroom.setAttribute("data-3d", "off");
   }
 }
 

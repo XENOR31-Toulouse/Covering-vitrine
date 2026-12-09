@@ -7,7 +7,7 @@
   <meta name="description" content="Covering, film de protection, vitres teintées et esthétique automobile, posés à la main dans notre atelier. Choisissez une teinte et demandez votre devis.">
   <link rel="icon" href="/logo.png">
   <link rel="stylesheet" href="src/styles.css">
-  <link rel="preload" href="/models/ferrari.glb" as="fetch" crossorigin>
+  <link rel="preload" href="/models/mercedes.glb" as="fetch" crossorigin>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -15,78 +15,93 @@
   <!-- @nav -->
 
   <main id="contenu">
-    <!-- Haut de page : la voiture en 3D, la teinte se pose quand on choisit une finition -->
-    <section class="hero" id="haut" data-hero data-3d="loading" aria-labelledby="hero-titre">
-      <div class="hero__stage" aria-hidden="true">
+    <!-- Showroom : la voiture en 3D reste à l'écran. En haut, on essaie les finitions ;
+         plus bas, chaque prestation se pose sur la voiture au fil du défilement. -->
+    <div class="showroom" data-showroom data-3d="loading" data-step="0">
+      <div class="showroom__stage" aria-hidden="true">
         <canvas class="hero__canvas" data-canvas></canvas>
+        <ol class="rail">
+          <li>Covering</li>
+          <li>Film de protection</li>
+          <li>Vitres teintées</li>
+          <li>Esthétique</li>
+        </ol>
       </div>
-      <div class="container hero__grid">
-        <div class="hero__text">
-          <h1 class="display" id="hero-titre">
-            <span class="line"><span>Votre voiture,</span></span>
-            <span class="line"><span>sous son</span></span>
-            <span class="line"><span>meilleur jour.</span></span>
-          </h1>
-          <p class="hero__lede">Covering, film de protection et vitres teintées, posés dans notre atelier.</p>
-          <div class="hero__actions">
-            <a class="btn btn--primary" href="#contact">Demander un devis</a>
-            <a class="link hero__link" href="#realisations">Voir les réalisations</a>
-          </div>
-          <fieldset class="teintes" id="finitions">
-            <legend>Essayez une finition</legend>
-            <div class="teintes__row">
-              <button type="button" class="teinte" data-finish="brillant" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-brillant)"></span><span>Brillant</span></button>
-              <button type="button" class="teinte" data-finish="mat" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-mat)"></span><span>Mat</span></button>
-              <button type="button" class="teinte" data-finish="satine" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-satine)"></span><span>Satiné</span></button>
-              <button type="button" class="teinte" data-finish="metallise" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-metallise)"></span><span>Métallisé</span></button>
-              <button type="button" class="teinte" data-finish="chrome" aria-pressed="false"><span class="teinte__hex teinte__hex--chrome"></span><span>Chrome</span></button>
-              <button type="button" class="teinte" data-finish="carbone" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-carbone)"></span><span>Carbone</span></button>
-            </div>
-            <p class="teintes__hint">Glissez sur la voiture pour la faire tourner.</p>
-          </fieldset>
-        </div>
-      </div>
-      <div class="filet" aria-hidden="true"></div>
-    </section>
 
-    <section class="section" id="prestations" aria-labelledby="prestations-titre">
-      <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="display display--section" id="prestations-titre">Nos prestations</h2>
-          <p>Quatre savoir-faire pour transformer, protéger et entretenir votre carrosserie.</p>
+      <section class="hero" id="haut" data-hero aria-labelledby="hero-titre">
+        <div class="container hero__grid">
+          <div class="hero__text">
+            <h1 class="display" id="hero-titre">
+              <span class="line"><span>Votre voiture,</span></span>
+              <span class="line"><span>sous son</span></span>
+              <span class="line"><span>meilleur jour.</span></span>
+            </h1>
+            <p class="hero__lede">Covering, film de protection et vitres teintées, posés dans notre atelier.</p>
+            <div class="hero__actions">
+              <a class="btn btn--primary" href="#contact">Demander un devis</a>
+              <a class="link hero__link" href="#realisations">Voir les réalisations</a>
+            </div>
+            <fieldset class="teintes" id="finitions">
+              <legend>Essayez une finition</legend>
+              <div class="teintes__row">
+                <button type="button" class="teinte" data-finish="brillant" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-brillant)"></span><span>Brillant</span></button>
+                <button type="button" class="teinte" data-finish="mat" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-mat)"></span><span>Mat</span></button>
+                <button type="button" class="teinte" data-finish="satine" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-satine)"></span><span>Satiné</span></button>
+                <button type="button" class="teinte" data-finish="metallise" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-metallise)"></span><span>Métallisé</span></button>
+                <button type="button" class="teinte" data-finish="chrome" aria-pressed="false"><span class="teinte__hex teinte__hex--chrome"></span><span>Chrome</span></button>
+                <button type="button" class="teinte" data-finish="carbone" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-carbone)"></span><span>Carbone</span></button>
+              </div>
+              <p class="teintes__hint">Glissez sur la voiture pour la faire tourner.</p>
+            </fieldset>
+          </div>
         </div>
-        <ul class="cards" role="list">
-          <li class="card" data-reveal>
-            <a href="/prestations/covering/" class="card__link">
-              <div class="card__media"><img src="/photos/covering-vert.jpg" alt="Roadster vert pomme au film mat, exposé sur un socle lumineux" loading="lazy" width="1600" height="1160"></div>
-              <h3 class="card__title">Covering</h3>
-              <p>Changement de teinte intégral ou partiel&nbsp;: toit, rétros, capot, livrée.</p>
-            </a>
-          </li>
-          <li class="card" data-reveal>
-            <a href="/prestations/film-de-protection/" class="card__link">
-              <div class="card__media"><img src="/photos/film-panamera.jpg" alt="Face avant argent avec étrier jaune, sous un film transparent" loading="lazy" width="1600" height="1063"></div>
-              <h3 class="card__title">Film de protection</h3>
-              <p>Film transparent contre gravillons, rayures et UV.</p>
-            </a>
-          </li>
-          <li class="card" data-reveal>
-            <a href="/prestations/vitres-teintees/" class="card__link">
-              <div class="card__media"><img src="/photos/vitres-997.jpg" alt="Coupé noir vu de l’arrière, lunette teintée" loading="lazy" width="1600" height="1200"></div>
-              <h3 class="card__title">Vitres teintées</h3>
-              <p>Films homologués pour la chaleur, l’intimité et le style.</p>
-            </a>
-          </li>
-          <li class="card" data-reveal>
-            <a href="/prestations/esthetique/" class="card__link">
-              <div class="card__media"><img src="/photos/lavage.jpg" alt="Voiture couverte de mousse pendant un lavage haute pression" loading="lazy" width="1600" height="953"></div>
-              <h3 class="card__title">Esthétique</h3>
-              <p>Lavage, polissage et traitement céramique.</p>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </section>
+      </section>
+
+      <section class="tour" id="prestations" aria-labelledby="prestations-titre">
+        <h2 class="visually-hidden" id="prestations-titre">Nos prestations</h2>
+        <article class="tour__step" data-step>
+          <div class="container">
+            <div class="tour__card" data-reveal>
+              <p class="tour__num"><span>01</span> Covering</p>
+              <h3 class="display tour__title">Changez<br>de peau.</h3>
+              <p class="tour__text">Un film coloré posé sur la peinture d’origine&nbsp;: mat, satiné, brillant, chrome. Changement intégral ou partiel, et la peinture reste protégée dessous.</p>
+              <a class="link tour__link" href="/prestations/covering/">Découvrir le covering</a>
+            </div>
+          </div>
+        </article>
+        <article class="tour__step" data-step>
+          <div class="container">
+            <div class="tour__card" data-reveal>
+              <p class="tour__num"><span>02</span> Film de protection</p>
+              <h3 class="display tour__title">Une armure<br>invisible.</h3>
+              <p class="tour__text">Un film transparent contre les gravillons, les rayures et les UV. La teinte reste intacte, le vernis gagne en profondeur.</p>
+              <a class="link tour__link" href="/prestations/film-de-protection/">Découvrir le film de protection</a>
+            </div>
+          </div>
+        </article>
+        <article class="tour__step" data-step>
+          <div class="container">
+            <div class="tour__card" data-reveal>
+              <p class="tour__num"><span>03</span> Vitres teintées</p>
+              <h3 class="display tour__title">L’ombre,<br>sur mesure.</h3>
+              <p class="tour__text">Films homologués sur la lunette et les vitres arrière&nbsp;: moins de chaleur, plus d’intimité, une ligne plus nette.</p>
+              <a class="link tour__link" href="/prestations/vitres-teintees/">Découvrir les vitres teintées</a>
+            </div>
+          </div>
+        </article>
+        <article class="tour__step" data-step>
+          <div class="container">
+            <div class="tour__card" data-reveal>
+              <p class="tour__num"><span>04</span> Esthétique</p>
+              <h3 class="display tour__title">L’éclat du<br>premier jour.</h3>
+              <p class="tour__text">Lavage, décontamination, polissage et traitement céramique&nbsp;: la peinture retrouve sa profondeur et ses reflets.</p>
+              <a class="link tour__link" href="/prestations/esthetique/">Découvrir l’esthétique</a>
+            </div>
+          </div>
+        </article>
+      </section>
+      <div class="filet" aria-hidden="true"></div>
+    </div>
 
     <section class="section section--alt" id="avant-apres" aria-labelledby="aa-titre">
       <div class="container aa">
