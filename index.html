@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frenchy Cover, esthétique automobile</title>
+  <meta name="description" content="Covering, film de protection, vitres teintées et esthétique automobile, posés à la main dans notre atelier. Choisissez une teinte et demandez votre devis.">
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="src/styles.css">
+  <link rel="preload" href="/models/ferrari.glb" as="fetch" crossorigin>
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <!-- @nav -->
+
+  <main id="contenu">
+    <!-- Haut de page : la voiture en 3D, la teinte se pose quand on choisit une finition -->
+    <section class="hero" id="haut" data-hero data-3d="loading" aria-labelledby="hero-titre">
+      <div class="hero__stage" aria-hidden="true">
+        <canvas class="hero__canvas" data-canvas></canvas>
+      </div>
+      <div class="container hero__grid">
+        <div class="hero__text">
+          <h1 class="display" id="hero-titre">
+            <span class="line"><span>Votre voiture,</span></span>
+            <span class="line"><span>sous son</span></span>
+            <span class="line"><span>meilleur jour.</span></span>
+          </h1>
+          <p class="hero__lede">Covering, film de protection et vitres teintées, posés dans notre atelier.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#contact">Demander un devis</a>
+            <a class="link hero__link" href="#realisations">Voir les réalisations</a>
+          </div>
+          <fieldset class="teintes" id="finitions">
+            <legend>Essayez une finition</legend>
+            <div class="teintes__row">
+              <button type="button" class="teinte" data-finish="brillant" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-brillant)"></span><span>Brillant</span></button>
+              <button type="button" class="teinte" data-finish="mat" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-mat)"></span><span>Mat</span></button>
+              <button type="button" class="teinte" data-finish="satine" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-satine)"></span><span>Satiné</span></button>
+              <button type="button" class="teinte" data-finish="metallise" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-metallise)"></span><span>Métallisé</span></button>
+              <button type="button" class="teinte" data-finish="chrome" aria-pressed="false"><span class="teinte__hex teinte__hex--chrome"></span><span>Chrome</span></button>
+              <button type="button" class="teinte" data-finish="carbone" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-carbone)"></span><span>Carbone</span></button>
+            </div>
+            <p class="teintes__hint">Glissez sur la voiture pour la faire tourner.</p>
+          </fieldset>
+        </div>
+      </div>
+      <div class="filet" aria-hidden="true"></div>
+    </section>
+
+    <section class="section" id="prestations" aria-labelledby="prestations-titre">
+      <div class="container">
+        <div class="section__head" data-reveal>
+          <h2 class="display display--section" id="prestations-titre">Nos prestations</h2>
+          <p>Quatre savoir-faire pour transformer, protéger et entretenir votre carrosserie.</p>
+        </div>
+        <ul class="cards" role="list">
+          <li class="card" data-reveal>
+            <a href="/prestations/covering/" class="card__link">
+              <div class="card__media"><img src="/photos/covering-vert.jpg" alt="Roadster vert pomme au film mat, exposé sur un socle lumineux" loading="lazy" width="1600" height="1160"></div>
+              <h3 class="card__title">Covering</h3>
+              <p>Changement de teinte intégral ou partiel&nbsp;: toit, rétros, capot, livrée.</p>
+            </a>
+          </li>
+          <li class="card" data-reveal>
+            <a href="/prestations/film-de-protection/" class="card__link">
+              <div class="card__media"><img src="/photos/film-panamera.jpg" alt="Face avant argent avec étrier jaune, sous un film transparent" loading="lazy" width="1600" height="1063"></div>
+              <h3 class="card__title">Film de protection</h3>
+              <p>Film transparent contre gravillons, rayures et UV.</p>
+            </a>
+          </li>
+          <li class="card" data-reveal>
+            <a href="/prestations/vitres-teintees/" class="card__link">
+              <div class="card__media"><img src="/photos/vitres-997.jpg" alt="Coupé noir vu de l’arrière, lunette teintée" loading="lazy" width="1600" height="1200"></div>
+              <h3 class="card__title">Vitres teintées</h3>
+              <p>Films homologués pour la chaleur, l’intimité et le style.</p>
+            </a>
+          </li>
+          <li class="card" data-reveal>
+            <a href="/prestations/esthetique/" class="card__link">
+              <div class="card__media"><img src="/photos/lavage.jpg" alt="Voiture couverte de mousse pendant un lavage haute pression" loading="lazy" width="1600" height="953"></div>
+              <h3 class="card__title">Esthétique</h3>
+              <p>Lavage, polissage et traitement céramique.</p>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="avant-apres" aria-labelledby="aa-titre">
+      <div class="container aa">
+        <div class="section__head" data-reveal>
+          <h2 class="display display--section" id="aa-titre">Avant, après</h2>
+          <p>Faites glisser la barre pour comparer la même voiture avant et après la pose.</p>
+        </div>
+        <div class="compare" data-compare style="--pos: 50%" data-reveal>
+          <img class="compare__img" src="/photos/covering-vert-avant.jpg" alt="Avant : le roadster dans sa teinte d’origine" width="1600" height="1160" loading="lazy">
+          <img class="compare__img compare__img--after" src="/photos/covering-vert.jpg" alt="Après : le même roadster en vert pomme" width="1600" height="1160" loading="lazy">
+          <span class="compare__tag compare__tag--before" aria-hidden="true">Avant</span>
+          <span class="compare__tag compare__tag--after" aria-hidden="true">Après</span>
+          <span class="compare__handle" aria-hidden="true"></span>
+          <label class="visually-hidden" for="compare-range">Position du curseur avant, après</label>
+          <input class="compare__range" id="compare-range" type="range" min="0" max="100" value="50" step="0.5">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="etapes" aria-labelledby="etapes-titre">
+      <div class="container">
+        <div class="section__head" data-reveal>
+          <h2 class="display display--section" id="etapes-titre">Comment ça se passe</h2>
+        </div>
+        <ol class="steps" data-steps>
+          <li class="step"><h3 class="step__title"><span class="step__num display" aria-hidden="true">01</span><span>Devis</span></h3><p>Choix de la teinte sur échantillons, prix ferme.</p></li>
+          <li class="step"><h3 class="step__title"><span class="step__num display" aria-hidden="true">02</span><span>Préparation</span></h3><p>Lavage, décontamination, démontage des pièces.</p></li>
+          <li class="step"><h3 class="step__title"><span class="step__num display" aria-hidden="true">03</span><span>Pose</span></h3><p>Bords repliés, découpes à la main, sans sous-traitance.</p></li>
+          <li class="step"><h3 class="step__title"><span class="step__num display" aria-hidden="true">04</span><span>Restitution</span></h3><p>Contrôle avec vous et conseils d’entretien.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="realisations" aria-labelledby="real-titre">
+      <div class="container">
+        <div class="section__head section__head--split" data-reveal>
+          <h2 class="display display--section" id="real-titre">Réalisations</h2>
+          <a class="link" href="/realisations/">Voir toutes les réalisations</a>
+        </div>
+      </div>
+      <ul class="gallery" role="list" tabindex="0" aria-label="Dernières réalisations, faites défiler">
+        <li class="shot"><img src="/photos/maserati-mat.jpg" alt="Berline grise en covering mat, vue de trois quarts avant" loading="lazy" width="1600" height="1066"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot"><img src="/photos/aventador-mat.jpg" alt="Supercar noire mate de nuit, traînées de lumière derrière" loading="lazy" width="1600" height="964"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot"><img src="/photos/964-arriere.jpg" alt="Coupé noir brillant vu de trois quarts arrière" loading="lazy" width="1600" height="1066"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot"><img src="/photos/porsche-profil.jpg" alt="Coupé noir brillant de profil devant un mur gris" loading="lazy" width="1600" height="900"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+      </ul>
+    </section>
+
+    <section class="section" id="contact" aria-labelledby="contact-titre">
+      <div class="container contact">
+        <div class="contact__intro" data-reveal>
+          <h2 class="display display--section" id="contact-titre">Un projet&nbsp;?<br>Parlons-en.</h2>
+          <p>Décrivez votre véhicule et ce que vous voulez en faire. On vous rappelle avec un devis détaillé.</p>
+          <dl class="coords">
+            <div><dt>Téléphone</dt><dd>[à compléter]</dd></div>
+            <div><dt>Adresse</dt><dd>[adresse de l’atelier]</dd></div>
+            <div><dt>Horaires</dt><dd>[jours et heures d’ouverture]</dd></div>
+          </dl>
+        </div>
+        <form class="form" data-endpoint="/envoi-devis.php" data-form novalidate data-reveal>
+          <div class="form__row">
+            <div class="field"><label for="f-nom">Nom</label><input id="f-nom" name="nom" autocomplete="name" required></div>
+            <div class="field"><label for="f-tel">Téléphone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" required></div>
+          </div>
+          <div class="form__row">
+            <div class="field"><label for="f-vehicule">Véhicule</label><input id="f-vehicule" name="vehicule" placeholder="Marque et modèle"></div>
+            <div class="field"><label for="f-presta">Prestation</label>
+              <select id="f-presta" name="prestation">
+                <option value="covering">Covering</option><option value="film-de-protection">Film de protection</option><option value="vitres-teintees">Vitres teintées</option><option value="esthetique">Esthétique</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="f-projet">Votre projet</label><textarea id="f-projet" name="projet" rows="4" placeholder="Teinte envisagée, délais, questions"></textarea></div>
+          <div class="form__piege" aria-hidden="true"><label for="f-site">Ne pas remplir ce champ</label><input id="f-site" name="site_web" tabindex="-1" autocomplete="off"></div>
+          <button class="btn btn--primary btn--block" type="submit">Envoyer la demande</button>
+          <p class="form__note" data-form-note aria-live="polite"></p>
+          <p class="form__privacy">Vos coordonnées servent uniquement à vous rappeler. Voir nos <a href="/mentions-legales/#donnees">mentions légales</a>.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- @footer -->
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

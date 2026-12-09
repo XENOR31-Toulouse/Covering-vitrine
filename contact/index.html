@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demander un devis, Frenchy Cover</title>
+  <meta name="description" content="Demandez un devis pour un covering, un film de protection, des vitres teintées ou une prestation d’esthétique.">
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <!-- @nav contact -->
+
+  <main id="contenu">
+    <section class="page-head" data-page-head aria-labelledby="page-titre">
+      <div class="container contact">
+        <div class="contact__intro">
+          <h1 class="display" id="page-titre">Demander un devis</h1>
+          <p class="page-head__lede">Décrivez votre véhicule et votre projet. On vous rappelle avec un devis détaillé et des propositions de teintes.</p>
+          <dl class="coords">
+            <div><dt>Téléphone</dt><dd>[à compléter]</dd></div>
+            <div><dt>E-mail</dt><dd>[à compléter]</dd></div>
+            <div><dt>Adresse</dt><dd>[adresse de l’atelier]</dd></div>
+            <div><dt>Horaires</dt><dd>[jours et heures d’ouverture]</dd></div>
+          </dl>
+          <div class="slot map" data-slot>
+            <span class="slot__cap">Carte&nbsp;: emplacement de l’atelier</span>
+          </div>
+        </div>
+
+        <form class="form" data-endpoint="/envoi-devis.php" data-form novalidate>
+          <div class="form__row">
+            <div class="field"><label for="f-nom">Nom</label><input id="f-nom" name="nom" autocomplete="name" required></div>
+            <div class="field"><label for="f-tel">Téléphone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" required></div>
+          </div>
+          <div class="form__row">
+            <div class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="f-annee">Année du véhicule</label><input id="f-annee" name="annee" inputmode="numeric" maxlength="4" placeholder="2021"></div>
+          </div>
+          <div class="field"><label for="f-vehicule">Véhicule</label><input id="f-vehicule" name="vehicule" placeholder="Marque et modèle"></div>
+          <fieldset class="field field--group">
+            <legend>Prestations souhaitées</legend>
+            <div class="chips chips--form">
+              <label class="chip"><input type="checkbox" name="prestations[]" value="covering">Covering</label>
+              <label class="chip"><input type="checkbox" name="prestations[]" value="film-de-protection">Film de protection</label>
+              <label class="chip"><input type="checkbox" name="prestations[]" value="vitres-teintees">Vitres teintées</label>
+              <label class="chip"><input type="checkbox" name="prestations[]" value="esthetique">Esthétique</label>
+            </div>
+          </fieldset>
+          <div class="field"><label for="f-projet">Votre projet</label><textarea id="f-projet" name="projet" rows="4" placeholder="Teinte envisagée, délais, questions"></textarea></div>
+          <label class="dropzone">
+            <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple data-photos>
+            <strong>Ajoutez des photos du véhicule</strong>
+            <span data-photos-label>JPG ou PNG, jusqu’à 5 photos</span>
+          </label>
+          <div class="form__piege" aria-hidden="true"><label for="f-site">Ne pas remplir ce champ</label><input id="f-site" name="site_web" tabindex="-1" autocomplete="off"></div>
+          <button class="btn btn--primary btn--block" type="submit">Envoyer la demande</button>
+          <p class="form__note" data-form-note aria-live="polite"></p>
+          <p class="form__privacy">Vos coordonnées servent uniquement à vous rappeler. Voir nos <a href="/mentions-legales/#donnees">mentions légales</a>.</p>
+        </form>
+      </div>
+      <div class="filet" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <!-- @footer contact -->
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

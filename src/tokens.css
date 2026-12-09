@@ -1,0 +1,38 @@
+/* Polices de secours calées sur Inter et Montserrat : le temps que les vraies polices arrivent,
+   le texte prend la même place, donc rien ne bouge (menu compris) quand elles remplacent Arial. */
+@font-face { font-family: "Inter secours"; font-weight: 100 500; src: local("Arial"), local("Helvetica"); size-adjust: 107%; ascent-override: 90.5%; descent-override: 22.5%; line-gap-override: 0%; }
+@font-face { font-family: "Inter secours"; font-weight: 600 900; src: local("Arial Bold"), local("Helvetica Bold"); size-adjust: 100.6%; ascent-override: 96.3%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: "Montserrat secours"; font-weight: 800; font-style: italic; src: local("Arial Bold Italic"), local("Helvetica Bold Oblique"); size-adjust: 112.5%; ascent-override: 86%; descent-override: 22.3%; line-gap-override: 0%; }
+
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display: clamp(2.5rem, 3.8vw + 0.75rem, 4.5rem);
+  --text-section: clamp(2rem, 2.4vw + 1rem, 3.5rem); --text-title: clamp(1.125rem, 0.6vw + 0.875rem, 1.5rem); --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.3125rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-reveal: 900ms;
+  --color-error: oklch(66% 0.2 27); --color-success: oklch(70% 0.14 150);
+  --container: 1312px; --gutter: 64px; --gap-columns: 40px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Palette tirée du logo : noir du fond, chrome du lettrage, bleu et rouge du blason */
+  --color-paper: #020202; --color-paper-2: #0C0D10; --color-paper-3: #15171B;
+  --color-ink: #F2F3F5; --color-ink-2: #C9CDD4; --color-muted: #9BA1AC;
+  --color-rule: #25282F; --color-field: #15171B; --color-field-rule: #2E3138;
+  --color-accent: #2B55E6; --color-accent-ink: #F9FAFB; --color-focus: #8FA9FF;
+  --color-red: #E1000F; --color-white: #F9FAFB; --color-on-light: #020202;
+  --color-scrim: rgb(2 2 2 / 0.92); --color-scrim-0: rgb(2 2 2 / 0); --color-halo: rgb(2 2 2 / 0.35);
+  --color-chrome-hi: #F4F5F7; --color-chrome-lo: #8A909B;
+  --chrome: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%);
+  --trico: linear-gradient(90deg, #2B55E6 0%, #FFFFFF 50%, #E1000F 100%);
+  --studio: radial-gradient(60% 70% at 70% 55%, #1A1C21 0%, #0A0B0D 55%, #020202 100%);
+
+  /* Finitions : teintes des échantillons et de la voiture 3D */
+  --f-brillant: #C8000C; --f-mat: #4B5059; --f-satine: #8A919C; --f-metallise: #2B55E6; --f-chrome: #E8EAEE; --f-carbone: #23252A;
+
+  --font-display: "Montserrat", "Montserrat secours", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", "Inter secours", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-body);
+  --radius-card: 4px; --radius-field: 2px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.01em;
+}

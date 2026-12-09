@@ -1,0 +1,193 @@
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.documentElement.classList.add("js-motion");
+
+// ---------- Navigation : fond qui se pose au défilement, menu mobile (toutes les pages) ----------
+const nav = document.querySelector("[data-nav]");
+const toggle = document.querySelector("[data-menu-toggle]");
+const onScroll = () => nav.toggleAttribute("data-solid", window.scrollY > 40);
+onScroll();
+addEventListener("scroll", onScroll, { passive: true });
+const closeMenu = () => { nav.removeAttribute("data-open"); toggle.setAttribute("aria-expanded", "false"); };
+toggle.addEventListener("click", () => {
+  const open = toggle.getAttribute("aria-expanded") !== "true";
+  toggle.setAttribute("aria-expanded", String(open));
+  nav.toggleAttribute("data-open", open);
+});
+document.querySelectorAll("#menu a").forEach((a) => a.addEventListener("click", closeMenu));
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+// ---------- Apparitions au défilement ----------
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.setAttribute("data-shown", ""); io.unobserve(e.target); }
+}, { rootMargin: "0px 0px -12% 0px" });
+document.querySelectorAll("[data-reveal], .footer .filet, .section > .container > .filet, [data-steps]").forEach((el) => io.observe(el));
+
+// ---------- En-têtes des pages intérieures : le filet se trace à l'arrivée ----------
+document.querySelectorAll("[data-page-head]").forEach((h) => setTimeout(() => h.setAttribute("data-ready", ""), 60));
+
+// ---------- Haut de la page d'accueil : la voiture en 3D ----------
+const hero = document.querySelector("[data-hero]");
+if (hero) {
+  setTimeout(() => hero.setAttribute("data-ready", ""), 60);
+
+  const buttons = [...document.querySelectorAll(".teinte")];
+  const press = (name) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finish === name)));
+  press("brillant");
+
+  const hasWebGL = () => {
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
+  };
+
+  if (hasWebGL()) {
+    const canvas = hero.querySelector("[data-canvas]");
+    import("./car.js").then(({ createCarScene, FINISHES }) =>
+      createCarScene({ canvas, host: canvas.parentElement, reducedMotion, onReady: () => hero.setAttribute("data-3d", "on") })
+        .then((car) => {
+          const order = Object.keys(FINISHES);
+          let auto = !reducedMotion, timer = null;
+          const choose = (name) => { press(name); car.setFinish(name); };
+          // Intro : la voiture arrive en mat, puis le rouge brillant se pose
+          setTimeout(() => choose("brillant"), reducedMotion ? 0 : 900);
+          buttons.forEach((b) => b.addEventListener("click", () => { auto = false; clearInterval(timer); choose(b.dataset.finish); }));
+          // Tant qu'on ne touche à rien, les finitions défilent
+          if (auto) timer = setInterval(() => {
+            if (!auto || document.hidden || window.scrollY > innerHeight * 0.8) return;
+            choose(order[(order.indexOf(car.current) + 1) % order.length]);
+          }, 5200);
+        }))
+      .catch((err) => { console.error(err); hero.setAttribute("data-3d", "off"); });
+  } else {
+    hero.setAttribute("data-3d", "off");
+  }
+}
+
+// ---------- Avant, après ----------
+const compare = document.querySelector("[data-compare]");
+if (compare) {
+  const range = compare.querySelector("input");
+  const setPos = () => compare.style.setProperty("--pos", `${range.value}%`);
+  range.addEventListener("input", setPos);
+  setPos();
+}
+
+// ---------- Formulaire de devis : envoi à envoi-devis.php, qui transmet la demande par e-mail ----------
+const form = document.querySelector("[data-form]");
+const PHOTOS_MAX = 5, PHOTO_MAX = 8 * 1024 * 1024, TOTAL_MAX = 20 * 1024 * 1024;
+if (form) {
+  const note = form.querySelector("[data-form-note]");
+  const submit = form.querySelector("[type=submit]");
+  const label = submit.textContent;
+  const openedAt = Date.now();
+  const say = (text, error = false) => { note.textContent = text; note.toggleAttribute("data-error", error); };
+
+  // Ce qu'on peut vérifier avant d'envoyer ; le serveur revérifie tout
+  const check = () => {
+    let first = null;
+    const mark = (field, bad) => { field.setAttribute("aria-invalid", String(bad)); if (bad && !first) first = field; };
+    form.querySelectorAll("[required]").forEach((f) => mark(f, !f.value.trim()));
+    const tel = form.elements.telephone;
+    if (tel.value.trim() && !/^[0-9+().\s-]{6,30}$/.test(tel.value.trim())) mark(tel, true);
+    const mail = form.elements.email;
+    if (mail) mark(mail, !!mail.value.trim() && !mail.checkValidity());
+    if (first) {
+      first.focus();
+      return first === mail ? "Vérifiez l’adresse e-mail." : "Indiquez au moins votre nom et un numéro de téléphone valide.";
+    }
+    const files = [...(form.querySelector("[data-photos]")?.files || [])];
+    if (files.length > PHOTOS_MAX) return "Cinq photos au maximum.";
+    if (files.some((f) => !/^image\/(jpeg|png)$/.test(f.type))) return "Les photos doivent être au format JPG ou PNG.";
+    if (files.some((f) => f.size > PHOTO_MAX)) return "Une photo est trop lourde (8 Mo au maximum).";
+    if (files.reduce((t, f) => t + f.size, 0) > TOTAL_MAX) return "Les photos dépassent 20 Mo au total.";
+    return "";
+  };
+  form.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") e.target.setAttribute("aria-invalid", "false"); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (form.hasAttribute("aria-busy")) return;
+    const problem = check();
+    if (problem) return say(problem, true);
+    if (!form.dataset.endpoint) return say("Prototype : l’envoi du formulaire sera branché à la mise en ligne.");
+
+    const data = new FormData(form);
+    data.set("t", String(Date.now() - openedAt));
+    data.set("page", location.pathname);
+    form.setAttribute("aria-busy", "true");
+    submit.disabled = true;
+    submit.textContent = "Envoi en cours…";
+    say("");
+    try {
+      const res = await fetch(form.dataset.endpoint, { method: "POST", body: data, headers: { accept: "application/json" } });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok) throw new Error(body.erreur || "");
+      // Succès : le formulaire laisse place à un message
+      const done = document.createElement("div");
+      done.className = "form__done";
+      done.setAttribute("role", "status");
+      done.setAttribute("tabindex", "-1");
+      done.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`;
+      form.replaceChildren(done);
+      done.focus();
+    } catch (err) {
+      say(`${err.message || "L’envoi n’a pas abouti."} Réessayez dans un instant, ou appelez-nous directement.`, true);
+      submit.disabled = false;
+      submit.textContent = label;
+      form.removeAttribute("aria-busy");
+    }
+  });
+}
+function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
+
+// ---------- Réalisations : filtre par prestation, gardé dans l'adresse (?filtre=covering) ----------
+const filters = document.querySelector("[data-filters]");
+const works = document.querySelector("[data-works]");
+if (filters && works) {
+  const buttons = [...filters.querySelectorAll("[data-filter]")];
+  const items = [...works.children];
+  const count = document.querySelector("[data-works-count]");
+  const apply = (key, push) => {
+    if (!buttons.some((b) => b.dataset.filter === key)) key = "tout";
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === key)));
+    let n = 0;
+    items.forEach((li) => { const show = key === "tout" || li.dataset.cat === key; li.hidden = !show; if (show) n++; });
+    count.textContent = `${n} réalisation${n > 1 ? "s" : ""}`;
+    if (push) {
+      const url = new URL(location.href);
+      if (key === "tout") url.searchParams.delete("filtre"); else url.searchParams.set("filtre", key);
+      history.replaceState(null, "", url);
+    }
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => apply(b.dataset.filter, true)));
+  apply(new URLSearchParams(location.search).get("filtre") || "tout", false);
+}
+
+// ---------- Contact : prestation déjà cochée quand on arrive d'une page prestation ----------
+const wanted = new URLSearchParams(location.search).get("prestation");
+if (form && wanted) {
+  const box = form.querySelector(`input[name="prestations[]"][value="${CSS.escape(wanted)}"]`);
+  if (box) box.checked = true;
+}
+const photos = document.querySelector("[data-photos]");
+if (photos) {
+  const label = document.querySelector("[data-photos-label]");
+  const initial = label.textContent;
+  photos.addEventListener("change", () => {
+    const n = photos.files.length;
+    label.textContent = n === 0 ? initial : n > 5 ? `${n} photos choisies : 5 au maximum` : `${n} photo${n > 1 ? "s" : ""} choisie${n > 1 ? "s" : ""}`;
+  });
+}
+
+// ---------- Mentions légales : le sommaire suit la lecture ----------
+const toc = document.querySelector("[data-toc]");
+if (toc) {
+  const links = [...toc.querySelectorAll("a")];
+  const mark = (id) => links.forEach((a) => a.toggleAttribute("aria-current", a.hash === `#${id}`));
+  const seen = new Map();
+  const tio = new IntersectionObserver((entries) => {
+    for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+    const first = links.map((a) => a.hash.slice(1)).find((id) => seen.get(id));
+    if (first) mark(first);
+  }, { rootMargin: "-20% 0px -55% 0px" });
+  links.forEach((a) => { const s = document.getElementById(a.hash.slice(1)); if (s) tio.observe(s); });
+}
