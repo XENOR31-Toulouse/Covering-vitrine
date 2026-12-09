@@ -3,3 +3,4 @@ dist/
 demandes-locales/
 .DS_Store
 Thumbs.db
+.wrangler/
