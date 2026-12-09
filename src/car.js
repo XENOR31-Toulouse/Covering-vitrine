@@ -112,7 +112,7 @@ totalEmissiveRadiance += uGlowColor * uPattern * grid * halo * uGlow * 1.4;`);
   // Vitres : la teinte glisse de la lunette vers l'avant et s'arrête au montant central :
   // lunette et vitres arrière foncées, vitres avant et pare-brise clairs (sauf la bande pare-soleil),
   // comme l'impose la loi.
-  const G = { uTint: { value: 0 }, uRear: { value: 2.3 }, uSplit: { value: 0 }, uBelt: { value: 0.85 }, uStrip: { value: 1.25 } };
+  const G = { uTint: { value: 0 }, uRear: { value: 2.3 }, uSplit: { value: 0.225 }, uBelt: { value: 0.85 }, uStrip: { value: 1.25 } };
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x2a3240, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.32, depthWrite: false });
   glass.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, G);
@@ -123,8 +123,8 @@ totalEmissiveRadiance += uGlowColor * uPattern * grid * halo * uGlow * 1.4;`);
       .replace("#include <common>", "#include <common>\nvarying vec3 vGlass; uniform float uTint; uniform float uRear; uniform float uSplit; uniform float uBelt; uniform float uStrip;")
       .replace("#include <color_fragment>", `#include <color_fragment>
 float front = mix(uRear, uSplit, uTint);
-float rear = smoothstep(front - 0.06, front + 0.06, vGlass.z) * step(uBelt, vGlass.y);
-float strip = (1.0 - step(uSplit - 0.4, vGlass.z)) * smoothstep(uStrip - 0.02, uStrip + 0.02, vGlass.y) * smoothstep(0.0, 0.25, uTint);
+float rear = smoothstep(front - 0.015, front + 0.015, vGlass.z) * step(uBelt, vGlass.y);
+float strip = (1.0 - step(-0.4, vGlass.z)) * smoothstep(uStrip - 0.02, uStrip + 0.02, vGlass.y) * smoothstep(0.0, 0.25, uTint);
 float k = uTint > 0.0 ? max(rear, strip) : 0.0;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.002), k);
 diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
