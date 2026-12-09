@@ -3,13 +3,23 @@
    Importé par styles.css, après pages.css.
    ===================================================================== */
 
-/* ---------- Passage d'une page à l'autre : l'en-tête reste, le contenu glisse ---------- */
+/* ---------- Passage d'une page à l'autre ----------
+   Le menu reste en place. L'ancienne page recule dans l'ombre, la nouvelle monte comme un rideau.
+   Entre deux pages intérieures, la photo d'en-tête glisse de l'une à l'autre, déjà ouverte. */
+html.vt-arrivee .page-head__media[data-wipe] { clip-path: inset(0 0 0 0 round var(--radius-card)); transition: none; }
+html.vt-arrivee .page-head__media[data-wipe] :is(img, canvas) { scale: 1; transition: none; }
 @view-transition { navigation: auto; }
 .nav { view-transition-name: nav; }
-::view-transition-old(root) { animation: vt-sortie 260ms var(--ease-in) both; }
-::view-transition-new(root) { animation: vt-entree 560ms var(--ease-out) both; }
-@keyframes vt-sortie { to { opacity: 0; transform: translateY(-18px); } }
-@keyframes vt-entree { from { opacity: 0; transform: translateY(28px); } }
+.page-head__media { view-transition-name: visuel; }
+::view-transition-old(root) { animation: vt-recul 640ms var(--ease-in-out) both; }
+::view-transition-new(root) { animation: vt-rideau 760ms var(--ease-out) 80ms both; }
+@keyframes vt-recul { to { transform: scale(0.94); filter: brightness(0.25); } }
+@keyframes vt-rideau { from { clip-path: inset(100% 0 0 0); transform: translateY(6vh); } to { clip-path: inset(0); transform: none; } }
+::view-transition-group(visuel) { animation-duration: 760ms; animation-timing-function: var(--ease-out); }
+/* une photo qui n'existe que d'un côté : elle suit le rideau au lieu de flotter au-dessus */
+::view-transition-new(visuel):only-child { animation: vt-monte 760ms var(--ease-out) 160ms both; }
+::view-transition-old(visuel):only-child { animation: vt-fondu 300ms var(--ease-in) both; }
+@keyframes vt-monte { from { opacity: 0; transform: translateY(8vh); } }
 html.vt-photo::view-transition-old(root) { animation: vt-fondu 300ms var(--ease-out) both; }
 html.vt-photo::view-transition-new(root) { animation: vt-fondu 300ms var(--ease-out) both reverse; }
 @keyframes vt-fondu { to { opacity: 0; } }
@@ -169,4 +179,84 @@ html.vt-photo::view-transition-new(root) { animation: vt-fondu 300ms var(--ease-
   .js-motion .stars svg { scale: 1; }
   .js-motion .nf__code, [data-impact]::after, .map__pulse { animation: none; }
   .page-head__media > :is(img, canvas) { transform: none; }
+}
+
+/* ---------- Intro du premier chargement (une fois par visite, classe posée dans <head>) ----------
+   0 à 0,9 s : le blason se trace. 0,7 à 1,2 s : le logo apparaît dessus. 1,25 à 1,9 s : le voile se lève. */
+.intro { display: none; }
+html.avec-intro .intro {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: #020202; pointer-events: none;
+  animation: intro-voile 650ms cubic-bezier(.7, 0, .2, 1) 1250ms both;
+}
+.intro__mark { position: relative; width: min(56vw, 300px); aspect-ratio: 934 / 889; animation: intro-sortie 650ms cubic-bezier(.7, 0, .2, 1) 1250ms both; }
+.intro__blason, .intro__logo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro__blason path { fill: none; stroke-width: 9; stroke-linejoin: miter; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: intro-trace 850ms cubic-bezier(.65, 0, .35, 1) 100ms both; }
+.intro__haut { stroke: url(#intro-trico); }
+.intro__bas { stroke: url(#intro-chrome); animation-delay: 300ms !important; }
+.intro__logo { opacity: 0; animation: intro-logo 550ms var(--ease-out) 700ms both; }
+@keyframes intro-trace { to { stroke-dashoffset: 0; } }
+@keyframes intro-logo { from { opacity: 0; scale: 0.94; filter: blur(6px); } to { opacity: 1; scale: 1; filter: none; } }
+@keyframes intro-voile { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+@keyframes intro-sortie { to { transform: translateY(-12vh) scale(0.9); opacity: 0; } }
+/* la page démarre ses propres apparitions quand le voile se lève */
+html.avec-intro .hero h1 .line > span { transition-delay: 1250ms; }
+html.avec-intro .hero h1 .line:nth-child(2) > span { transition-delay: 1360ms; }
+html.avec-intro .hero h1 .line:nth-child(3) > span { transition-delay: 1470ms; }
+html.avec-intro .hero__lede { transition-delay: 1670ms; }
+html.avec-intro .hero__actions { transition-delay: 1770ms; }
+html.avec-intro .teintes { transition-delay: 1890ms; }
+html.avec-intro .hero[data-ready] h1 .line > span { animation-delay: 2750ms; }
+html.avec-intro .hero[data-ready] h1 .line:nth-child(2) > span { animation-delay: 2870ms; }
+html.avec-intro .hero[data-ready] h1 .line:nth-child(3) > span { animation-delay: 2990ms; }
+html.avec-intro [data-page-head] [data-split] .w__i { transition-delay: calc(1250ms + var(--i) * 65ms); }
+html.avec-intro [data-page-head] [data-split][data-shown] .w__i { animation-delay: calc(1900ms + var(--i) * 65ms); }
+html.avec-intro [data-page-head] :is(.page-head__lede, .actions, .nf__more) { transition-delay: 1700ms; }
+html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
+
+/* ---------- De la teinte essayée au devis ---------- */
+.teintes__devis { display: inline-flex; align-items: center; gap: 0.5em; margin-top: var(--space-sm); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.teintes__devis span { background: var(--trico) no-repeat left bottom / 100% 2px; padding-bottom: 3px; }
+.teintes__devis svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform var(--dur-short) var(--ease-out); }
+.teintes__devis:hover svg { transform: translateX(4px); }
+.teintes__devis b { font-weight: inherit; display: inline-block; }
+.teintes__devis b.is-new { animation: teinte-mot 420ms var(--ease-out); }
+@keyframes teinte-mot { from { opacity: 0; transform: translateY(6px); } }
+.field.is-prefilled :is(textarea, select) { animation: prerempli 1600ms var(--ease-out); }
+@keyframes prerempli { 0%, 30% { border-color: var(--color-ink); box-shadow: 0 0 0 4px rgb(255 255 255 / 0.12); } }
+
+/* ---------- Barre du bas sur téléphone : appeler, demander un devis ---------- */
+.callbar { display: none; }
+@media (max-width: 47.99rem) {
+  .callbar {
+    position: fixed; left: var(--space-sm); right: var(--space-sm); bottom: calc(var(--space-sm) + env(safe-area-inset-bottom)); z-index: 40;
+    display: flex; gap: var(--space-xs); padding: var(--space-xs); border: 1px solid var(--color-rule); border-radius: 14px;
+    background: rgb(12 13 16 / 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+    transform: translateY(calc(100% + 2 * var(--space-sm))); transition: transform 500ms var(--ease-out);
+  }
+  .callbar.is-shown { transform: none; }
+  .callbar::before { content: ""; position: absolute; inset: -1px 18% auto; height: 2px; background: var(--trico); border-radius: 2px; }
+}
+.callbar__btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; min-height: 46px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
+.callbar__tel { flex: 0 0 auto; padding-inline: var(--space-md); color: var(--color-ink); border: 1px solid var(--color-rule); }
+.callbar__tel svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.callbar__devis { background: var(--color-ink); color: #020202; }
+
+/* ---------- Réalisations : avant, après dans la galerie ---------- */
+.work figure[data-avant]::before {
+  content: "Avant, après"; position: absolute; top: var(--space-md); left: var(--space-md); z-index: 1; padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-field); background: var(--color-scrim, rgb(2 2 2 / 0.7)); font-size: var(--text-xs); color: var(--color-ink);
+}
+.lb-compare { position: absolute; --pos: 50%; overflow: hidden; border-radius: var(--radius-card); touch-action: pan-y; }
+.lb-compare[hidden] { display: none; }
+.lb-compare__avant { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.lb-compare__trait { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; translate: -1px 0; background: var(--color-ink); pointer-events: none; }
+.lb-compare__trait::after { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; translate: -50% -50%; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 6px rgb(255 255 255 / 0.18); }
+.lb-compare .compare__tag { z-index: 1; }
+.lb-compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.lb-compare:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.avec-intro .intro { display: none; }
+  .callbar { transition: none; }
 }

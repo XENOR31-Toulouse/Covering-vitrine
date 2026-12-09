@@ -310,14 +310,48 @@ if (works) {
   const box = document.createElement("dialog");
   box.className = "lightbox";
   box.setAttribute("aria-label", "Photo agrandie");
-  box.innerHTML = `<figure class="lightbox__fig"><img alt=""><figcaption></figcaption></figure>
-    <button type="button" class="lightbox__btn lightbox__close" aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  box.innerHTML = `<figure class="lightbox__fig"><img alt=""><figcaption></figcaption>
+      <div class="lb-compare" hidden>
+        <img class="lb-compare__avant" alt="">
+        <span class="compare__tag compare__tag--before" aria-hidden="true">Avant</span>
+        <span class="compare__tag compare__tag--after" aria-hidden="true">Après</span>
+        <span class="lb-compare__trait" aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Position du curseur avant, après">
+      </div></figure>
+    <button type="button" class="lightbox__btn lightbox__close" aria-label="Fermer" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button type="button" class="lightbox__btn lightbox__prev" aria-label="Photo précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button type="button" class="lightbox__btn lightbox__next" aria-label="Photo suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <p class="lightbox__count" aria-live="polite"></p>`;
   document.body.append(box);
-  const big = box.querySelector("img"), cap = box.querySelector("figcaption"), count = box.querySelector(".lightbox__count");
+  const big = box.querySelector(".lightbox__fig > img"), cap = box.querySelector("figcaption"), count = box.querySelector(".lightbox__count");
   const figs = () => [...works.children].filter((li) => !li.hidden).map((li) => li.querySelector("figure"));
+  // Avant, après : la photo « avant » se pose exactement sur la photo agrandie, coupée au curseur
+  const cmp = box.querySelector(".lb-compare"), cmpImg = cmp.querySelector("img"), cmpRange = cmp.querySelector("input");
+  let cmpDemo = 0;
+  const setPos = (v) => { cmp.style.setProperty("--pos", `${v}%`); cmpRange.value = v; };
+  const fitCompare = () => {
+    if (cmp.hidden) return;
+    Object.assign(cmp.style, { left: `${big.offsetLeft}px`, top: `${big.offsetTop}px`, width: `${big.offsetWidth}px`, height: `${big.offsetHeight}px` });
+  };
+  const demoCompare = () => {
+    cancelAnimationFrame(cmpDemo);
+    if (reduced) return setPos(50);
+    const keys = [[0, 50], [700, 22], [1500, 78], [2200, 50]], t0 = performance.now() + 350;
+    const step = (now) => {
+      const t = now - t0;
+      if (t >= 0) {
+        const k = keys.findIndex(([at]) => at > t);
+        if (k === -1) return setPos(50);
+        const [a, va] = keys[k - 1] ?? keys[0], [b, vb] = keys[k], u = (t - a) / (b - a), e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+        setPos(va + (vb - va) * e);
+      }
+      cmpDemo = requestAnimationFrame(step);
+    };
+    cmpDemo = requestAnimationFrame(step);
+  };
+  cmpRange.addEventListener("input", () => { cancelAnimationFrame(cmpDemo); setPos(cmpRange.value); });
+  cmpRange.addEventListener("pointerdown", () => cancelAnimationFrame(cmpDemo));
+  addEventListener("resize", fitCompare);
   let index = 0;
   const show = (i, dir = 0) => {
     const list = figs();
@@ -327,7 +361,14 @@ if (works) {
     big.alt = src.alt;
     cap.innerHTML = f.querySelector("figcaption").innerHTML;
     count.textContent = `${index + 1} / ${list.length}`;
-    if (dir && !reduced) big.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+    cancelAnimationFrame(cmpDemo);
+    cmp.hidden = !f.dataset.avant;
+    if (f.dataset.avant) {
+      cmpImg.src = f.dataset.avant;
+      setPos(50);
+      ready(big).then(() => requestAnimationFrame(() => { fitCompare(); demoCompare(); }));
+    }
+    if (dir && !reduced) [big, cmp].forEach((el) => el.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }));
   };
   const morph = (fn) => {
     if (!document.startViewTransition || reduced) return fn();
@@ -370,11 +411,12 @@ if (works) {
   box.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
   box.addEventListener("click", (e) => { if (e.target === box) close(); });
   box.addEventListener("keydown", (e) => {
+    if (e.target === cmpRange) return; // les flèches déplacent le curseur avant, après
     if (e.key === "ArrowLeft") show(index - 1, -1);
     if (e.key === "ArrowRight") show(index + 1, 1);
   });
   let x0 = null;
-  box.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+  box.addEventListener("pointerdown", (e) => { x0 = e.target.closest(".lb-compare") ? null : e.clientX; });
   box.addEventListener("pointerup", (e) => {
     if (x0 === null) return;
     const dx = e.clientX - x0; x0 = null;
@@ -393,3 +435,63 @@ document.querySelectorAll(".dropzone").forEach((dz) => {
 document.querySelectorAll(".slot.map").forEach((m) => {
   for (let i = 0; i < 2; i++) { const p = document.createElement("span"); p.className = "map__pulse"; p.style.animationDelay = `${i * 1.2}s`; m.append(p); }
 });
+
+// ---------- De la teinte essayée au devis : le lien suit la finition, et pré-remplit le formulaire ----------
+const teintes = document.querySelector(".teintes");
+const homeForm = document.querySelector("#contact [data-form]");
+if (teintes && homeForm) {
+  const NOMS = { brillant: "brillant", mat: "mat", satine: "satiné", metallise: "métallisé", chrome: "chrome", carbone: "carbone" };
+  const link = document.createElement("a");
+  link.className = "teintes__devis";
+  link.href = "#contact";
+  link.innerHTML = `<span>Un devis pour ce <b>brillant</b>&nbsp;?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+  (teintes.querySelector(".teintes__hint") ?? teintes.lastElementChild).after(link);
+  const word = link.querySelector("b");
+  const buttons = [...teintes.querySelectorAll("[data-finish]")];
+  let current = "brillant";
+  const sync = () => {
+    const on = buttons.find((b) => b.getAttribute("aria-pressed") === "true");
+    if (!on || on.dataset.finish === current) return;
+    current = on.dataset.finish;
+    word.textContent = NOMS[current] ?? current;
+    word.classList.remove("is-new"); void word.offsetWidth; word.classList.add("is-new");
+  };
+  new MutationObserver(sync).observe(teintes, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  sync();
+  link.addEventListener("click", () => {
+    const { prestation, projet, nom } = homeForm.elements;
+    if (prestation) prestation.value = "covering";
+    const line = `Covering, finition ${NOMS[current] ?? current}.`;
+    // on n'écrase jamais ce que le visiteur a tapé lui-même
+    if (projet && (!projet.value.trim() || projet.value === projet.dataset.auto)) { projet.value = line; projet.dataset.auto = line; }
+    [prestation, projet].forEach((el) => {
+      const f = el?.closest(".field");
+      if (f) { f.classList.remove("is-prefilled"); void f.offsetWidth; f.classList.add("is-prefilled"); }
+    });
+    setTimeout(() => nom?.focus({ preventScroll: true }), 900);
+  });
+}
+
+// ---------- Barre du bas sur téléphone : appeler, demander un devis ----------
+// Elle se range quand un bouton de devis est déjà à l'écran : premier écran, showroom, formulaire, pied de page.
+const callbar = document.querySelector("[data-callbar]");
+if (callbar) {
+  const tel = (callbar.dataset.tel || "").trim();
+  const telBtn = callbar.querySelector("[data-callbar-tel]");
+  const devisBtn = callbar.querySelector("[data-callbar-devis]");
+  if (tel) telBtn.href = "tel:" + tel.replace(/[^\d+]/g, "");
+  else telBtn.remove();
+  if (location.pathname.startsWith("/contact")) devisBtn.remove();
+  else if (homeForm) devisBtn.href = "#contact";
+  if (!callbar.querySelector("a")) callbar.remove();
+  else {
+    const visible = new Set();
+    const update = () => callbar.classList.toggle("is-shown", visible.size === 0 && scrollY > innerHeight * 0.5);
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
+      update();
+    });
+    document.querySelectorAll("[data-showroom], [data-page-head], [data-form], .footer").forEach((el) => io.observe(el));
+    addEventListener("scroll", update, { passive: true });
+  }
+}

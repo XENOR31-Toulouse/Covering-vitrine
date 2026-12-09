@@ -38,6 +38,41 @@ const partials = () => ({
   },
 });
 
+// ---------- En-tête de chaque page : aperçu des liens partagés, et intro du premier chargement ----------
+// Adresse publique du site : à changer le jour où le nom de domaine sera branché.
+const SITE = "https://covering-vitrine.axel-ibanez31000.workers.dev";
+// L'intro (le blason qui se trace) ne se joue qu'une fois par visite, et jamais en mouvement réduit.
+// Le script tourne avant le premier affichage, pour que la page n'apparaisse pas avant le voile.
+// Il note aussi l'arrivée par une transition de page (vt-arrivee), pour que la photo d'en-tête soit déjà ouverte.
+const INTRO = `<script>try{if(!sessionStorage.getItem("fc-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("avec-intro");sessionStorage.setItem("fc-intro","1")}}catch(e){}addEventListener("pagereveal",function(e){if(e.viewTransition)document.documentElement.classList.add("vt-arrivee")});</script>`;
+const head = () => ({
+  name: "en-tete",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html, ctx) => {
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "Frenchy Cover";
+      const desc = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
+      const path = ctx.path.replace(/index\.html$/, "");
+      const tags = [
+        INTRO,
+        `<meta name="theme-color" content="#020202">`,
+        `<meta property="og:type" content="website">`,
+        `<meta property="og:site_name" content="Frenchy Cover">`,
+        `<meta property="og:locale" content="fr_FR">`,
+        `<meta property="og:title" content="${title}">`,
+        desc && `<meta property="og:description" content="${desc}">`,
+        !path.endsWith(".html") && `<meta property="og:url" content="${SITE}${path}">`,
+        `<meta property="og:image" content="${SITE}/partage.jpg">`,
+        `<meta property="og:image:width" content="1200">`,
+        `<meta property="og:image:height" content="630">`,
+        `<meta property="og:image:alt" content="Frenchy Cover : une berline en 3D dans un studio noir, et le titre « Votre voiture, sous son meilleur jour »">`,
+        `<meta name="twitter:card" content="summary_large_image">`,
+      ].filter(Boolean);
+      return html.replace(/<\/head>/, "  " + tags.join("\n  ") + "\n</head>");
+    },
+  },
+});
+
 // ---------- Adresses : /atelier → /atelier/, et vraie page 404 ----------
 const slashRedirect = (req, res, base) => {
   const [path, query = ""] = req.url.split("?");
@@ -137,7 +172,7 @@ const fakeMailer = () => {
 
 export default defineConfig({
   appType: "mpa",
-  plugins: [fakeMailer(), partials(), notFoundPage()],
+  plugins: [fakeMailer(), partials(), head(), notFoundPage()],
   server: { watch: { ignored: ["**/demandes-locales/**"] } },
   build: {
     rollupOptions: {
