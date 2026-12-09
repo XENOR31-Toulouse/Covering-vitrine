@@ -26,20 +26,6 @@ html.vt-photo::view-transition-new(root) { animation: vt-fondu 300ms var(--ease-
 .form__done .check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace 700ms var(--ease-out) 150ms forwards; }
 @keyframes trace { to { stroke-dashoffset: 0; } }
 
-/* ---------- Cartes éclairées par la souris ---------- */
-[data-spot] { position: relative; }
-[data-spot]::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
-  background:
-    radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / 0.5), transparent 70%) border-box,
-    radial-gradient(480px circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / 0.05), transparent 65%) padding-box;
-  border: 1px solid transparent;
-  -webkit-mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) padding-box;
-  opacity: 0; transition: opacity var(--dur-long) var(--ease-out);
-}
-.option[data-spot]::after { inset: -12px; border-radius: calc(var(--radius-card) + 8px); }
-[data-spot]:hover::after { opacity: 1; }
-
 /* ---------- Photo d'en-tête : profondeur au défilement ---------- */
 .page-head__media { position: relative; }
 .page-head__media > :is(img, canvas) { transform: translateY(var(--py, 0px)) scale(1.1); }

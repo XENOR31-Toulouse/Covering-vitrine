@@ -29,18 +29,6 @@ addEventListener("resize", measureShields);
 document.querySelectorAll(".checks").forEach((ul) => [...ul.children].forEach((li, i) => li.style.setProperty("--i", i)));
 document.querySelectorAll(".stars").forEach((s) => [...s.children].forEach((svg, i) => svg.style.setProperty("--s", i)));
 
-// ---------- Cartes éclairées par la souris ----------
-if (fine) {
-  document.querySelectorAll(".review, .brand, .form, .option").forEach((el) => {
-    el.setAttribute("data-spot", "");
-    el.addEventListener("pointermove", (e) => {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--sx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--sy", `${e.clientY - r.top}px`);
-    });
-  });
-}
-
 // ---------- Photo d'en-tête : légère profondeur au défilement ----------
 const heads = [...document.querySelectorAll(".page-head__media")];
 if (heads.length && !reduced) {
