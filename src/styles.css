@@ -254,3 +254,85 @@
   .teinte { min-width: 52px; }
 }
 .hero__link { align-self: center; margin-left: var(--space-md); }
+
+/* =====================================================================
+   Animations du site (hors showroom 3D), pilotées par motion.js
+   ===================================================================== */
+/* Titres découpés en mots : chaque mot porte son propre chrome */
+[data-split] { background: none; }
+.w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.14em 0.1em 0; margin: 0 -0.14em -0.1em 0; }
+.w__i, .hero h1 .line > span {
+  display: inline-block;
+  background-image:
+    linear-gradient(105deg, rgb(255 255 255 / 0) 42%, rgb(255 255 255 / 0.95) 50%, rgb(255 255 255 / 0) 58%),
+    linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%);
+  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat; background-position: 0% 0, 0 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero h1 .line > span { display: block; }
+@keyframes reflet { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+.js-motion [data-split] .w__i { transform: translateY(112%) rotate(7deg); transform-origin: 0 100%; transition: transform 1050ms var(--ease-out) calc(var(--i) * 65ms); }
+.js-motion [data-split][data-shown] .w__i { transform: none; animation: reflet 1500ms var(--ease-in-out) calc(650ms + var(--i) * 65ms) both; }
+.js-motion .hero[data-ready] h1 .line > span { animation: reflet 1600ms var(--ease-in-out) 1500ms both; }
+.js-motion .hero[data-ready] h1 .line:nth-child(2) > span { animation-delay: 1620ms; }
+.js-motion .hero[data-ready] h1 .line:nth-child(3) > span { animation-delay: 1740ms; }
+
+/* Bloc qui contient un titre découpé : le titre fait le spectacle, le reste suit */
+.js-motion [data-reveal].is-split { opacity: 1; transform: none; }
+.js-motion .is-split > :not([data-split]) { opacity: 0; transform: translateY(18px); transition: opacity 800ms var(--ease-out) 380ms, transform 800ms var(--ease-out) 380ms; }
+.js-motion .is-split[data-shown] > :not([data-split]) { opacity: 1; transform: none; }
+
+/* Cascade entre voisins */
+.js-motion [data-reveal] { transition-delay: calc(var(--i, 0) * 110ms); }
+
+/* En-têtes des pages intérieures */
+.js-motion [data-page-head] :is(.crumbs, .page-head__lede, .actions, .nf__more) { opacity: 0; transform: translateY(16px); transition: opacity 800ms var(--ease-out) 450ms, transform 800ms var(--ease-out) 450ms; }
+.js-motion [data-page-head] .actions { transition-delay: 560ms; }
+.js-motion [data-page-head] .crumbs { transition-delay: 0ms; }
+.js-motion [data-page-head][data-shown] :is(.crumbs, .page-head__lede, .actions, .nf__more) { opacity: 1; transform: none; }
+
+/* Photos : volet qui s'ouvre, image qui recule */
+.shot__media { overflow: hidden; border-radius: var(--radius-card); }
+.shot__media img { display: block; }
+.js-motion [data-wipe] { clip-path: inset(0 100% 0 0 round var(--radius-card)); transition: clip-path 1300ms var(--ease-in-out) calc(var(--i, 0) * 140ms), transform 500ms var(--ease-out); }
+.js-motion [data-wipe] img { scale: 1.18; transition: scale 2000ms var(--ease-out) calc(var(--i, 0) * 140ms), transform var(--dur-reveal) var(--ease-out); }
+.js-motion [data-wipe][data-shown] { clip-path: inset(0 0 0 0 round var(--radius-card)); }
+.js-motion [data-wipe][data-shown] img { scale: 1; }
+
+/* Étapes : chacune arrive quand le filet tricolore passe sur elle */
+.js-motion .steps > li { opacity: 0; transform: translateY(24px); transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(250ms + var(--i) * 300ms); }
+.js-motion .steps[data-shown] > li { opacity: 1; transform: none; }
+
+/* Bandeau défilant */
+.marquee { overflow: hidden; padding-block: var(--space-2xl); border-block: 1px solid var(--color-rule); }
+.marquee__track { display: flex; width: max-content; will-change: transform; }
+.marquee__group { display: flex; align-items: center; flex-shrink: 0; }
+.marquee__group span { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.75rem, 7vw, 7.5rem); line-height: 1; padding-inline: 0.35em; white-space: nowrap; }
+.marquee__group span:nth-child(4n+1) { background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.marquee__group span:nth-child(4n+3) { color: transparent; -webkit-text-stroke: 1.5px var(--color-chrome-lo); }
+.marquee__group i { flex-shrink: 0; font-size: clamp(2.75rem, 7vw, 7.5rem); width: 0.3em; height: 0.34em; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--trico); }
+
+/* Barre de lecture */
+.readbar { position: fixed; inset: 0 0 auto; height: 2px; z-index: calc(var(--z-sticky-nav) + 1); background: var(--trico); transform-origin: left; transform: scaleX(0); pointer-events: none; }
+
+/* Boutons : aimantés, avec un éclat qui traverse au survol */
+.btn--primary { position: relative; overflow: hidden; isolation: isolate; translate: var(--mx, 0px) var(--my, 0px); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), translate 300ms var(--ease-out); }
+.btn--primary::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 30%, rgb(43 85 230 / 0.28) 45%, rgb(225 0 15 / 0.28) 55%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
+.btn--primary:hover::after { transform: translateX(120%); transition: transform 750ms var(--ease-out); }
+
+/* Liens : le soulignement devient tricolore au survol */
+.link { background: var(--trico) no-repeat 0 100% / 0% 2px; padding-bottom: 2px; transition: background-size var(--dur-long) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out); }
+.link:hover { background-size: 100% 2px; text-decoration-color: transparent; }
+
+/* Photos inclinables à la souris */
+.shot, .work figure { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 500ms var(--ease-out), clip-path 1300ms var(--ease-in-out) calc(var(--i, 0) * 140ms); }
+.shot__media img { transition: scale 2000ms var(--ease-out), transform 600ms var(--ease-out); }
+.shot:hover .shot__media img { transform: scale(1.04); }
+
+@media (prefers-reduced-motion: reduce) {
+  .js-motion [data-split] .w__i, .js-motion .is-split > *, .js-motion [data-page-head] *, .js-motion .steps > li { opacity: 1; transform: none; animation: none; }
+  .js-motion .hero h1 .line > span { animation: none; }
+  .js-motion [data-wipe] { clip-path: none; }
+  .js-motion [data-wipe] img { scale: 1; }
+  .btn--primary { translate: none; }
+}
