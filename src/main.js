@@ -1,5 +1,6 @@
 import "./motion.js";
 import "./effets.js";
+import "./decor.js";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 document.documentElement.classList.add("js-motion");
 
@@ -17,6 +18,30 @@ toggle.addEventListener("click", () => {
 });
 document.querySelectorAll("#menu a").forEach((a) => a.addEventListener("click", closeMenu));
 addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+
+// ---------- Sous-menu des prestations : survol ou clic sur ordinateur, toujours déplié sur téléphone ----------
+const sub = document.querySelector("[data-sub]");
+if (sub) {
+  const btn = sub.querySelector("button");
+  const etroit = matchMedia("(max-width: 60rem)");
+  const survol = matchMedia("(hover: hover) and (pointer: fine)");
+  let timer;
+  const setOpen = (open) => {
+    clearTimeout(timer);
+    if (etroit.matches) open = false; // sur téléphone la liste est déjà visible dans le menu
+    sub.toggleAttribute("data-open", open);
+    btn.setAttribute("aria-expanded", String(open || etroit.matches));
+  };
+  // à la souris le survol ouvre déjà : le clic ne doit pas refermer
+  btn.addEventListener("click", () => setOpen(survol.matches || !sub.hasAttribute("data-open")));
+  sub.addEventListener("pointerenter", () => { if (survol.matches) setOpen(true); });
+  sub.addEventListener("pointerleave", () => { if (survol.matches) timer = setTimeout(() => setOpen(false), 180); });
+  sub.addEventListener("focusout", (e) => { if (!sub.contains(e.relatedTarget)) setOpen(false); });
+  addEventListener("click", (e) => { if (!sub.contains(e.target)) setOpen(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && sub.hasAttribute("data-open")) { setOpen(false); btn.focus(); } });
+  etroit.addEventListener("change", () => setOpen(false));
+  setOpen(false);
+}
 
 // ---------- Apparitions au défilement ----------
 const io = new IntersectionObserver((entries) => {

@@ -4,3 +4,4 @@ demandes-locales/
 .DS_Store
 Thumbs.db
 .wrangler/
+public/img/

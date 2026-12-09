@@ -260,3 +260,67 @@ html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
   html.avec-intro .intro { display: none; }
   .callbar { transition: none; }
 }
+
+/* ---------- Prestation suivante : un grand volet photo en bas de chaque page prestation ----------
+   Il s'ouvre pendant qu'on arrive dessus ; au clic, sa photo glisse jusqu'à l'en-tête de la page suivante
+   (effets.js lui donne le nom de transition « visuel » au moment de partir). */
+.suite { position: relative; isolation: isolate; overflow: clip; view-timeline: --suite block; display: grid; align-items: end; min-height: min(78svh, 720px); background: var(--color-paper); color: var(--color-ink); text-decoration: none; }
+.suite__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85) brightness(0.6); transition: transform 1400ms var(--ease-out), filter 700ms var(--ease-out); }
+.suite::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--color-scrim) 0%, var(--color-scrim-0) 65%); pointer-events: none; }
+.suite__in { position: relative; display: grid; gap: var(--space-sm); justify-items: start; padding-block: var(--space-3xl) var(--space-2xl); }
+.suite__label { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-ink-2); }
+.suite__label::before { content: ""; width: 40px; height: 2px; background: var(--trico); }
+.suite__title { font-size: clamp(2.75rem, 7.5vw, 7.5rem); line-height: 0.95; padding-right: 0.08em; }
+.suite__text { max-width: 40ch; font-size: var(--text-lead); color: var(--color-ink-2); }
+.suite__go { position: absolute; right: var(--gutter); bottom: var(--space-2xl); display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--color-ink-2); border-radius: 50%; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), translate var(--dur-long) var(--ease-out); }
+.suite__go svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.suite:hover .suite__photo, .suite:focus-visible .suite__photo { transform: scale(1.04); filter: saturate(1) brightness(0.8); }
+.suite:hover .suite__go, .suite:focus-visible .suite__go { background: var(--color-ink); color: var(--color-on-light); translate: 8px 0; }
+.suite:focus-visible { outline-offset: -4px; }
+::view-transition-old(visuel), ::view-transition-new(visuel) { height: 100%; object-fit: cover; }
+@media (max-width: 40rem) {
+  .suite { min-height: 68svh; }
+  .suite__in { padding-bottom: calc(var(--space-2xl) + 88px); }
+  .suite__go { right: auto; left: var(--gutter); width: 56px; height: 56px; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .suite__photo { animation: suite-ouvre linear both; animation-timeline: --suite; animation-range: entry 0% entry 95%; }
+    .suite__title { animation: suite-titre linear both; animation-timeline: --suite; animation-range: entry 50% entry 100%; }
+    @keyframes suite-ouvre { from { clip-path: inset(16% 14% 0 14% round 6px); scale: 1.2; } to { clip-path: inset(0 0 0 0 round 0px); scale: 1; } }
+    @keyframes suite-titre { from { translate: 0 70%; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+  }
+}
+
+/* =====================================================================
+   Décor au défilement, piloté par decor.js (hors showroom 3D)
+   ===================================================================== */
+
+/* ---------- Halos tricolores : une lueur bleue et une rouge derrière chaque section, qui glissent doucement ---------- */
+.has-decor { position: relative; isolation: isolate; overflow: clip; }
+.halo { position: absolute; inset: -14% 0; z-index: -1; pointer-events: none; translate: 0 calc((var(--p, 0.5) - 0.5) * -18%); background: radial-gradient(44% 56% at 3% 30%, rgb(43 85 230 / 0.17), transparent 70%), radial-gradient(36% 48% at 99% 80%, rgb(225 0 15 / 0.1), transparent 70%); }
+.halo--b { background: radial-gradient(42% 56% at 98% 26%, rgb(225 0 15 / 0.13), transparent 70%), radial-gradient(38% 50% at 1% 82%, rgb(43 85 230 / 0.13), transparent 70%); }
+
+/* ---------- Filigranes : un grand mot au trait qui traverse lentement derrière le contenu ---------- */
+.ghost { position: absolute; top: var(--space-lg); left: 0; z-index: -1; pointer-events: none; user-select: none; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(6rem, 21vw, 21rem); line-height: 0.82; color: transparent; -webkit-text-stroke: 1px rgb(255 255 255 / 0.085); translate: calc(12vw - var(--p, 0.5) * 34vw) 0; }
+.page-head > .ghost { top: auto; bottom: -0.07em; translate: calc(4vw - var(--p, 0.5) * 60vw) 0; }
+@media (max-width: 40rem) { .ghost { font-size: 34vw; -webkit-text-stroke-color: rgb(255 255 255 / 0.07); } }
+
+/* ---------- Phrase qui s'allume mot à mot (accueil, après le showroom) ---------- */
+.manifeste__text { max-width: 19ch; font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.1rem, 5.2vw, 5.25rem); line-height: 1.04; text-wrap: balance; }
+.manifeste__text:not(.is-scrub), .manifeste__text span { background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.manifeste__text span { padding-right: 0.08em; margin-right: -0.08em; opacity: clamp(0.13, calc((var(--p, 1) * 3.5 - 0.565 - var(--w, 0)) * 5), 1); }
+
+/* ---------- Réalisations de l'accueil : la galerie avance à l'horizontale pendant qu'on descend ---------- */
+.shot--fin a { display: grid; place-content: center; justify-items: start; gap: var(--space-lg); aspect-ratio: 4 / 3; padding: var(--space-xl); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-3); color: var(--color-ink); text-decoration: none; transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.shot--fin .display { font-size: clamp(1.5rem, 2.6vw, 2.75rem); padding-right: 0.1em; }
+.shot--fin svg { width: 56px; height: 56px; padding: 15px; border: 1px solid var(--color-ink-2); border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.8; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), translate var(--dur-long) var(--ease-out); }
+.shot--fin a:hover { border-color: var(--color-muted); }
+.shot--fin a:hover svg { background: var(--color-ink); color: var(--color-on-light); translate: 8px 0; }
+.pin__bar { display: none; }
+.section[data-pin] { height: calc(100svh + var(--run, 0) * 1px); padding-block: 0; }
+.section[data-pin] .pin { position: sticky; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; padding-top: 84px; overflow: clip; }
+.section[data-pin] .section__head { margin-bottom: var(--space-xl); }
+.section[data-pin] .gallery { overflow: visible; scroll-snap-type: none; padding-bottom: 0; grid-auto-columns: min(46vw, calc((100svh - 350px) * 4 / 3)); transform: translate3d(calc(var(--pin, 0) * var(--travel, 0) * -1px), 0, 0); will-change: transform; }
+.section[data-pin] .pin__bar { display: block; height: 2px; margin-top: var(--space-xl); background: var(--color-rule); }
+.section[data-pin] .pin__bar span { display: block; height: 100%; background: var(--trico); transform-origin: left; transform: scaleX(var(--pin, 0)); }

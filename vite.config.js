@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import site from "./site.config.js";
+import { images } from "./outils/images.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -26,21 +28,63 @@ const pages = {
 const partial = (name, current) =>
   readFileSync(join(root, "partials", `${name}.html`), "utf8")
     .replace(/ data-page="([^"]+)"/g, (_, page) => (page === current ? ' aria-current="page"' : ""))
+    .replace(' data-tel=""', ` data-tel="${site.telephone}"`) // barre d'appel : numéro de site.config.js
     .trimEnd();
+// Bandeau « prestation suivante », en bas de chaque page prestation : <!-- @suite covering -->,
+// le mot désignant la page en cours. La photo est celle de l'en-tête de la page d'arrivée,
+// pour qu'elle glisse de l'une à l'autre au clic (effets.js).
+const SUITE = [
+  { cle: "covering", titre: "Covering", accroche: "Une nouvelle teinte, sans toucher à la peinture d’origine.", photo: "pose-vinyle.jpg", w: 1125, h: 2000 },
+  { cle: "film-de-protection", titre: "Film de protection", accroche: "Une armure invisible contre les gravillons et les rayures.", photo: "wiesmann-rouge.jpg", w: 2000, h: 1333 },
+  { cle: "vitres-teintees", titre: "Vitres teintées", accroche: "Moins de chaleur, plus d’intimité, dans les limites de la loi.", photo: "911-route.jpg", w: 2000, h: 1500 },
+  { cle: "esthetique", titre: "Esthétique", accroche: "Lavage, polissage et céramique : l’éclat du premier jour.", photo: "jaguar-verte.jpg", w: 2000, h: 1333 },
+];
+const suite = (current) => {
+  const i = SUITE.findIndex((p) => p.cle === current);
+  if (i < 0) return "";
+  const p = SUITE[(i + 1) % SUITE.length];
+  return `    <a class="suite" href="/prestations/${p.cle}/" data-suite>
+      <img class="suite__photo" src="/photos/${p.photo}" alt="" width="${p.w}" height="${p.h}" loading="lazy" sizes="auto, 100vw">
+      <span class="container suite__in">
+        <span class="suite__label">Prestation suivante</span>
+        <span class="display suite__title">${p.titre}</span>
+        <span class="suite__text">${p.accroche}</span>
+        <span class="suite__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </span>
+    </a>`;
+};
 const partials = () => ({
   name: "partials",
   transformIndexHtml: {
     order: "pre",
-    handler: (html) => html.replace(/[ \t]*<!--\s*@(nav|footer)(?:\s+([\w-]+))?\s*-->/g, (_, name, current) => partial(name, current)),
+    handler: (html) => html.replace(/[ \t]*<!--\s*@(nav|footer|suite)(?:\s+([\w-]+))?\s*-->/g, (_, name, current) => (name === "suite" ? suite(current) : partial(name, current))),
   },
   handleHotUpdate({ file, server }) {
     if (file.replace(/\\/g, "/").includes("/partials/")) server.ws.send({ type: "full-reload" });
   },
 });
 
-// ---------- En-tête de chaque page : aperçu des liens partagés, et intro du premier chargement ----------
-// Adresse publique du site : à changer le jour où le nom de domaine sera branché.
-const SITE = "https://covering-vitrine.axel-ibanez31000.workers.dev";
+// ---------- En-tête de chaque page : référencement, aperçu des liens partagés, intro du premier chargement ----------
+// Adresse publique du site et coordonnées : voir site.config.js.
+const SITE = site.url;
+// Fiche d'entreprise lue par Google (page d'accueil). Seuls les champs remplis dans site.config.js y figurent.
+const fiche = (description) => {
+  const a = site.adresse;
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "AutoBodyShop",
+    name: site.nom,
+    url: SITE + "/",
+    logo: SITE + "/logo.png",
+    image: SITE + "/partage.jpg",
+    description,
+    telephone: site.telephone || undefined,
+    email: site.email || undefined,
+    address: a.ville ? { "@type": "PostalAddress", streetAddress: a.rue || undefined, postalCode: a.codePostal || undefined, addressLocality: a.ville, addressCountry: "FR" } : undefined,
+    openingHours: site.horaires.length ? site.horaires : undefined,
+    sameAs: site.reseaux.length ? site.reseaux : undefined,
+  }).replace(/<\//g, "<\\/"); // aucun </script> possible dans le JSON
+};
 // L'intro (le blason qui se trace) ne se joue qu'une fois par visite, et jamais en mouvement réduit.
 // Le script tourne avant le premier affichage, pour que la page n'apparaisse pas avant le voile.
 // Il note aussi l'arrivée par une transition de page (vt-arrivee), pour que la photo d'en-tête soit déjà ouverte.
@@ -53,15 +97,19 @@ const head = () => ({
       const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "Frenchy Cover";
       const desc = html.match(/<meta name="description" content="([^"]*)"/)?.[1];
       const path = ctx.path.replace(/index\.html$/, "");
+      const estPage = !path.endsWith(".html"); // tout sauf la page 404
       const tags = [
         INTRO,
+        !site.indexable && !html.includes('name="robots"') && `<meta name="robots" content="noindex">`,
+        estPage && `<link rel="canonical" href="${SITE}${path}">`,
+        path === "/" && `<script type="application/ld+json">${fiche(desc)}</script>`,
         `<meta name="theme-color" content="#020202">`,
         `<meta property="og:type" content="website">`,
         `<meta property="og:site_name" content="Frenchy Cover">`,
         `<meta property="og:locale" content="fr_FR">`,
         `<meta property="og:title" content="${title}">`,
         desc && `<meta property="og:description" content="${desc}">`,
-        !path.endsWith(".html") && `<meta property="og:url" content="${SITE}${path}">`,
+        estPage && `<meta property="og:url" content="${SITE}${path}">`,
         `<meta property="og:image" content="${SITE}/partage.jpg">`,
         `<meta property="og:image:width" content="1200">`,
         `<meta property="og:image:height" content="630">`,
@@ -170,9 +218,41 @@ const fakeMailer = () => {
   };
 };
 
+// ---------- Fichiers lus par l'hébergeur et les moteurs de recherche ----------
+// Écrits à la compilation, à la racine de dist/ : plan du site, robots.txt, et _headers (Cloudflare) :
+// durée de cache de chaque famille de fichiers, et quelques en-têtes de sécurité.
+const UN_AN = "public, max-age=31536000, immutable"; // fichiers dont le nom change avec le contenu
+const UN_JOUR = "public, max-age=86400, stale-while-revalidate=604800"; // fichiers au nom fixe
+const hebergeur = () => ({
+  name: "fichiers-hebergeur",
+  apply: "build",
+  generateBundle() {
+    const adresses = Object.values(pages).filter((f) => f !== "404.html").map((f) => SITE + "/" + f.replace(/index\.html$/, ""));
+    const emit = (fileName, lines) => this.emitFile({ type: "asset", fileName, source: lines.filter((l) => l !== false).join("\n") + "\n" });
+    emit("sitemap.xml", [
+      `<?xml version="1.0" encoding="UTF-8"?>`,
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+      ...adresses.map((a) => `  <url><loc>${a}</loc></url>`),
+      `</urlset>`,
+    ]);
+    // Le prototype reste explorable : c'est la balise noindex de chaque page qui empêche l'indexation.
+    emit("robots.txt", ["User-agent: *", "Allow: /", "", `Sitemap: ${SITE}/sitemap.xml`]);
+    emit("_headers", [
+      "/*",
+      "  X-Content-Type-Options: nosniff",
+      "  Referrer-Policy: strict-origin-when-cross-origin",
+      "  X-Frame-Options: SAMEORIGIN",
+      "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+      !site.indexable && "  X-Robots-Tag: noindex",
+      ...["/assets/*", "/img/*"].flatMap((p) => [p, "  Cache-Control: " + UN_AN]),
+      ...["/models/*", "/draco/*", "/photos/*", "/logo.png", "/favicon.png", "/apple-touch-icon.png", "/partage.jpg"].flatMap((p) => [p, "  Cache-Control: " + UN_JOUR]),
+    ]);
+  },
+});
+
 export default defineConfig({
   appType: "mpa",
-  plugins: [fakeMailer(), partials(), head(), notFoundPage()],
+  plugins: [fakeMailer(), partials(), images(root), head(), notFoundPage(), hebergeur()],
   server: { watch: { ignored: ["**/demandes-locales/**"] } },
   build: {
     rollupOptions: {

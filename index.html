@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Frenchy Cover, esthétique automobile</title>
   <meta name="description" content="Covering, film de protection, vitres teintées et esthétique automobile, posés à la main dans notre atelier. Choisissez une teinte et demandez votre devis.">
-  <link rel="icon" href="/logo.png">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="src/styles.css">
   <link rel="preload" href="/models/mercedes.glb" as="fetch" crossorigin>
 </head>
@@ -103,15 +104,21 @@
       <div class="filet" aria-hidden="true"></div>
     </div>
 
-    <section class="section section--alt" id="avant-apres" aria-labelledby="aa-titre">
+    <section class="section manifeste" aria-label="Notre façon de travailler">
+      <div class="container">
+        <p class="manifeste__text" data-scrub>Chaque film est posé à la main, dans notre atelier, sans sous-traitance.</p>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="avant-apres" aria-labelledby="aa-titre" data-ghost="Avant, après">
       <div class="container aa">
         <div class="section__head" data-reveal>
           <h2 class="display display--section" id="aa-titre">Avant, après</h2>
           <p>Faites glisser la barre pour comparer la même voiture avant et après la pose.</p>
         </div>
         <div class="compare" data-compare style="--pos: 50%" data-reveal>
-          <img class="compare__img" src="/photos/covering-vert-avant.jpg" alt="Avant : le roadster dans sa teinte d’origine" width="1600" height="1160" loading="lazy">
-          <img class="compare__img compare__img--after" src="/photos/covering-vert.jpg" alt="Après : le même roadster en vert pomme" width="1600" height="1160" loading="lazy">
+          <img class="compare__img" src="/photos/covering-vert-avant.jpg" alt="Avant : le roadster dans sa teinte d’origine" width="1600" height="1160" loading="lazy" sizes="auto, (max-width: 82rem) 100vw, 1312px">
+          <img class="compare__img compare__img--after" src="/photos/covering-vert.jpg" alt="Après : le même roadster en vert pomme" width="1600" height="1160" loading="lazy" sizes="auto, (max-width: 82rem) 100vw, 1312px">
           <span class="compare__tag compare__tag--before" aria-hidden="true">Avant</span>
           <span class="compare__tag compare__tag--after" aria-hidden="true">Après</span>
           <span class="compare__handle" aria-hidden="true"></span>
@@ -121,7 +128,7 @@
       </div>
     </section>
 
-    <section class="section" id="etapes" aria-labelledby="etapes-titre">
+    <section class="section" id="etapes" aria-labelledby="etapes-titre" data-ghost="Méthode">
       <div class="container">
         <div class="section__head" data-reveal>
           <h2 class="display display--section" id="etapes-titre">Comment ça se passe</h2>
@@ -135,7 +142,9 @@
       </div>
     </section>
 
-    <section class="section section--alt" id="realisations" aria-labelledby="real-titre">
+    <section class="section section--alt" id="realisations" aria-labelledby="real-titre" data-pin-host>
+      <!-- Sur ordinateur, .pin reste collé à l'écran et la galerie avance à l'horizontale (decor.js) -->
+      <div class="pin">
       <div class="container">
         <div class="section__head section__head--split" data-reveal>
           <h2 class="display display--section" id="real-titre">Réalisations</h2>
@@ -147,7 +156,12 @@
         <li class="shot"><img src="/photos/aventador-mat.jpg" alt="Supercar noire mate de nuit, traînées de lumière derrière" loading="lazy" width="1600" height="964"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
         <li class="shot"><img src="/photos/964-arriere.jpg" alt="Coupé noir brillant vu de trois quarts arrière" loading="lazy" width="1600" height="1066"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
         <li class="shot"><img src="/photos/porsche-profil.jpg" alt="Coupé noir brillant de profil devant un mur gris" loading="lazy" width="1600" height="900"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot"><img src="/photos/suv-arriere.jpg" alt="SUV vu de l’arrière, vitres arrière teintées" loading="lazy" width="2000" height="1238"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot"><img src="/photos/veneno-studio.jpg" alt="Supercar exposée en studio, carrosserie protégée" loading="lazy" width="2000" height="1328"><p><strong>[Modèle]</strong> [prestation, teinte]</p></li>
+        <li class="shot shot--fin"><a href="/realisations/"><span class="display">Toutes les réalisations</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></li>
       </ul>
+      <div class="container"><div class="pin__bar" aria-hidden="true"><span></span></div></div>
+      </div>
     </section>
 
     <div class="marquee" aria-hidden="true" data-marquee>
@@ -156,7 +170,7 @@
       </div>
     </div>
 
-    <section class="section" id="contact" aria-labelledby="contact-titre">
+    <section class="section" id="contact" aria-labelledby="contact-titre" data-ghost="Devis">
       <div class="container contact">
         <div class="contact__intro" data-reveal>
           <h2 class="display display--section" id="contact-titre">Un projet&nbsp;?<br>Parlons-en.</h2>

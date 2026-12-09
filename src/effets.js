@@ -357,7 +357,19 @@ if (works) {
     const list = figs();
     index = (i + list.length) % list.length;
     const f = list[index], src = f.querySelector("img");
-    big.src = src.currentSrc || src.src;
+    // La vignette, déjà chargée, s'affiche tout de suite à la taille de la visionneuse ;
+    // la version assez fine pour l'écran prend sa place dès qu'elle est arrivée.
+    const petit = src.currentSrc || src.src;
+    const large = src.srcset.split(",").map((c) => c.trim().split(/\s+/)).find(([u]) => u && petit.endsWith(u))?.[1];
+    big.sizes = "100vw";
+    big.src = petit;
+    if (large) {
+      big.srcset = `${petit} ${large}`;
+      const pre = new Image();
+      pre.sizes = "100vw";
+      pre.srcset = src.srcset;
+      pre.decode().then(() => { if (figs()[index] === f) big.srcset = src.srcset; }, () => {});
+    } else big.removeAttribute("srcset");
     big.alt = src.alt;
     cap.innerHTML = f.querySelector("figcaption").innerHTML;
     count.textContent = `${index + 1} / ${list.length}`;
@@ -494,4 +506,25 @@ if (callbar) {
     document.querySelectorAll("[data-showroom], [data-page-head], [data-form], .footer").forEach((el) => io.observe(el));
     addEventListener("scroll", update, { passive: true });
   }
+}
+
+// ---------- Prestation suivante : au clic, la photo du volet devient l'en-tête de la page d'arrivée ----------
+const suite = document.querySelector("[data-suite]");
+if (suite) {
+  const photo = suite.querySelector("img");
+  const enTetes = () => document.querySelectorAll(".page-head__media");
+  let parti = false;
+  suite.addEventListener("click", () => { parti = true; });
+  // juste avant de quitter la page : c'est la photo du volet, et non celle du haut, qui fait le voyage
+  addEventListener("pageswap", (e) => {
+    if (!parti || !e.viewTransition) return;
+    enTetes().forEach((m) => { m.style.viewTransitionName = "none"; });
+    photo.style.viewTransitionName = "visuel";
+  });
+  // retour en arrière : la page retrouve son état normal
+  addEventListener("pageshow", () => {
+    parti = false;
+    enTetes().forEach((m) => m.style.removeProperty("view-transition-name"));
+    photo.style.removeProperty("view-transition-name");
+  });
 }

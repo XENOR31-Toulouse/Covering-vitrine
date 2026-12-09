@@ -9,20 +9,30 @@
         <path class="intro__haut" pathLength="1" d="M137 262V205L437 66L739 205V262"/>
         <path class="intro__bas" pathLength="1" d="M205 633L437 786L669 633"/>
       </svg>
-      <img class="intro__logo" src="/logo.png" alt="" width="934" height="889">
+      <img class="intro__logo" src="/logo.png" alt="" width="934" height="889" sizes="(max-width: 535px) 56vw, 300px">
     </div>
   </div>
   <header class="nav" data-nav>
     <div class="container nav__inner">
       <a class="nav__logo" href="/" aria-label="Frenchy Cover, accueil">
-        <img src="/logo.png" alt="" width="72" height="69">
+        <img src="/logo.png" alt="" width="72" height="69" sizes="(max-width: 60rem) 60px, 72px">
       </a>
       <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-toggle>
         <span class="visually-hidden">Ouvrir le menu</span>
         <span class="nav__bars" aria-hidden="true"></span>
       </button>
       <nav class="nav__menu" id="menu" aria-label="Navigation principale">
-        <a href="/#prestations" data-page="prestations">Prestations</a>
+        <!-- Sous-menu : survol ou clic sur ordinateur, toujours déplié dans le menu du téléphone (main.js) -->
+        <div class="nav__sub" data-sub>
+          <button class="nav__sub-btn" type="button" aria-expanded="false" aria-controls="sous-menu">Prestations<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+          <div class="nav__sub-panel" id="sous-menu">
+            <a href="/prestations/covering/" data-page="covering"><strong>Covering</strong><span>Changer de teinte et de finition</span></a>
+            <a href="/prestations/film-de-protection/" data-page="film-de-protection"><strong>Film de protection</strong><span>Protéger la peinture d’origine</span></a>
+            <a href="/prestations/vitres-teintees/" data-page="vitres-teintees"><strong>Vitres teintées</strong><span>Moins de chaleur, plus d’intimité</span></a>
+            <a href="/prestations/esthetique/" data-page="esthetique"><strong>Esthétique</strong><span>Lavage, polissage, céramique</span></a>
+            <a class="nav__sub-3d" href="/#prestations">Les voir sur la voiture en 3D</a>
+          </div>
+        </div>
         <a href="/realisations/" data-page="realisations">Réalisations</a>
         <a href="/atelier/" data-page="atelier">L’atelier</a>
         <a href="/contact/" data-page="contact">Contact</a>
