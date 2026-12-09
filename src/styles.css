@@ -13,6 +13,7 @@
 @import url("./tokens.css");
 @import url("./base.css");
 @import url("./pages.css");
+@import url("./effets.css");
 
 /* ---------- Chrome ---------- */
 .skip { position: absolute; left: var(--space-md); top: -100px; z-index: var(--z-modal); padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-on-light); }
@@ -295,9 +296,9 @@
 .shot__media { overflow: hidden; border-radius: var(--radius-card); }
 .shot__media img { display: block; }
 .js-motion [data-wipe] { clip-path: inset(0 100% 0 0 round var(--radius-card)); transition: clip-path 1300ms var(--ease-in-out) calc(var(--i, 0) * 140ms), transform 500ms var(--ease-out); }
-.js-motion [data-wipe] img { scale: 1.18; transition: scale 2000ms var(--ease-out) calc(var(--i, 0) * 140ms), transform var(--dur-reveal) var(--ease-out); }
+.js-motion [data-wipe] :is(img, canvas) { scale: 1.18; transition: scale 2000ms var(--ease-out) calc(var(--i, 0) * 140ms), transform var(--dur-reveal) var(--ease-out); }
 .js-motion [data-wipe][data-shown] { clip-path: inset(0 0 0 0 round var(--radius-card)); }
-.js-motion [data-wipe][data-shown] img { scale: 1; }
+.js-motion [data-wipe][data-shown] :is(img, canvas) { scale: 1; }
 
 /* Étapes : chacune arrive quand le filet tricolore passe sur elle */
 .js-motion .steps > li { opacity: 0; transform: translateY(24px); transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(250ms + var(--i) * 300ms); }

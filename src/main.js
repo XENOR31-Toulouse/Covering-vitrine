@@ -1,4 +1,5 @@
 import "./motion.js";
+import "./effets.js";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 document.documentElement.classList.add("js-motion");
 
@@ -146,7 +147,7 @@ if (form) {
       done.className = "form__done";
       done.setAttribute("role", "status");
       done.setAttribute("tabindex", "-1");
-      done.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`;
+      done.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`;
       form.replaceChildren(done);
       done.focus();
     } catch (err) {

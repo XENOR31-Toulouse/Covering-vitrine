@@ -2,6 +2,7 @@
 // avant/après qui se montre tout seul, bandeau défilant, barre de lecture, boutons aimantés.
 // Tout reste lisible sans JavaScript et se fige si l'utilisateur demande moins d'animations.
 
+document.documentElement.classList.add("js-motion"); // avant toute mesure de mise en page
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const outsideShowroom = (el) => !el.closest("[data-showroom]");
