@@ -65,7 +65,12 @@ const partials = () => ({
   name: "partials",
   transformIndexHtml: {
     order: "pre",
-    handler: (html) => html.replace(/[ \t]*<!--\s*@(nav|footer|suite)(?:\s+([\w-]+))?\s*-->/g, (_, name, current) => (name === "suite" ? suite(current) : partial(name, current))),
+    handler: (html) => {
+      html = html.replace(/[ \t]*<!--\s*@(nav|footer|suite)(?:\s+([\w-]+))?\s*-->/g, (_, name, current) => (name === "suite" ? suite(current) : partial(name, current)));
+      // Démo sans PHP (site.config.js, envoiFormulaire: false) : les formulaires n'ont plus d'adresse d'envoi,
+      // et main.js affiche la confirmation avec une mention « démonstration ».
+      return site.envoiFormulaire ? html : html.replace(/ data-endpoint="[^"]*"/g, "");
+    },
   },
   handleHotUpdate({ file, server }) {
     if (file.replace(/\\/g, "/").includes("/partials/")) server.ws.send({ type: "full-reload" });

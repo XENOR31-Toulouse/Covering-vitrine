@@ -8,6 +8,10 @@ export default {
   // À passer à true pour la mise en ligne définitive.
   indexable: false,
 
+  // false : démo sur un hébergeur sans PHP (Cloudflare). Le formulaire de devis affiche sa confirmation
+  // mais n'envoie rien. À passer à true sur un hébergeur PHP (OVH…) : public/envoi-devis.php envoie alors l'e-mail.
+  envoiFormulaire: false,
+
   nom: "Frenchy Cover",
 
   // Coordonnées : laissées vides tant qu'elles ne sont pas connues. Elles alimentent la fiche

@@ -156,9 +156,21 @@ if (form) {
     if (form.hasAttribute("aria-busy")) return;
     const problem = check();
     if (problem) return say(problem, true);
-    if (!form.dataset.endpoint) return say("Prototype : l’envoi du formulaire sera branché à la mise en ligne.");
-
     const data = new FormData(form);
+    // Succès : le formulaire laisse place à un message
+    const done = (demo) => {
+      const box = document.createElement("div");
+      box.className = "form__done";
+      box.setAttribute("role", "status");
+      box.setAttribute("tabindex", "-1");
+      box.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`
+        + (demo ? `<p class="form__demo">Site de démonstration&nbsp;: cette demande n’a été envoyée à personne.</p>` : "");
+      form.replaceChildren(box);
+      box.focus();
+    };
+    // Démo sans PHP (envoiFormulaire: false dans site.config.js) : rien n'est envoyé
+    if (!form.dataset.endpoint) return done(true);
+
     data.set("t", String(Date.now() - openedAt));
     data.set("page", location.pathname);
     form.setAttribute("aria-busy", "true");
@@ -169,14 +181,7 @@ if (form) {
       const res = await fetch(form.dataset.endpoint, { method: "POST", body: data, headers: { accept: "application/json" } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.ok) throw new Error(body.erreur || "");
-      // Succès : le formulaire laisse place à un message
-      const done = document.createElement("div");
-      done.className = "form__done";
-      done.setAttribute("role", "status");
-      done.setAttribute("tabindex", "-1");
-      done.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`;
-      form.replaceChildren(done);
-      done.focus();
+      done(false);
     } catch (err) {
       say(`${err.message || "L’envoi n’a pas abouti."} Réessayez dans un instant, ou appelez-nous directement.`, true);
       submit.disabled = false;

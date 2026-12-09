@@ -233,3 +233,4 @@
 .form__done .check { width: 32px; height: 32px; }
 .form__done h3 { font-size: var(--text-xl); font-weight: 600; }
 .form__done p { color: var(--color-ink-2); max-width: 32rem; }
+.form__done .form__demo { font-size: var(--text-xs); color: var(--color-muted); }
