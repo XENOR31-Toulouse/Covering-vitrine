@@ -33,6 +33,14 @@ const partial = (name, current) =>
 // Bandeau « prestation suivante », en bas de chaque page prestation : <!-- @suite covering -->,
 // le mot désignant la page en cours. La photo est celle de l'en-tête de la page d'arrivée,
 // pour qu'elle glisse de l'une à l'autre au clic (effets.js).
+// Pages qui s'ouvrent tout de suite : au survol d'un lien (ou dès l'appui sur téléphone), le navigateur va chercher
+// la page d'avance, et prépare entièrement les pages intérieures. L'accueil est seulement téléchargé : sa scène 3D
+// est trop lourde pour être montée en arrière-plan. Les navigateurs qui ne connaissent pas ces règles les ignorent.
+const PRECHARGE = JSON.stringify({
+  prefetch: [{ where: { href_matches: "/*" }, eagerness: "moderate" }],
+  prerender: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/" } }] }, eagerness: "moderate" }],
+});
+
 const SUITE = [
   { cle: "covering", titre: "Covering", accroche: "Une nouvelle teinte, sans toucher à la peinture d’origine.", photo: "pose-vinyle.jpg", w: 1125, h: 2000 },
   { cle: "film-de-protection", titre: "Film de protection", accroche: "Une armure invisible contre les gravillons et les rayures.", photo: "wiesmann-rouge.jpg", w: 2000, h: 1333 },
@@ -103,6 +111,7 @@ const head = () => ({
         !site.indexable && !html.includes('name="robots"') && `<meta name="robots" content="noindex">`,
         estPage && `<link rel="canonical" href="${SITE}${path}">`,
         path === "/" && `<script type="application/ld+json">${fiche(desc)}</script>`,
+        `<script type="speculationrules">${PRECHARGE}</script>`,
         `<meta name="theme-color" content="#020202">`,
         `<meta property="og:type" content="website">`,
         `<meta property="og:site_name" content="Frenchy Cover">`,

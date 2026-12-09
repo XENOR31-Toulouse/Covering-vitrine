@@ -50,7 +50,9 @@ const io = new IntersectionObserver((entries) => {
 document.querySelectorAll("[data-reveal], .footer .filet, .section > .container > .filet, [data-steps]").forEach((el) => io.observe(el));
 
 // ---------- En-têtes des pages intérieures : le filet se trace à l'arrivée ----------
-document.querySelectorAll("[data-page-head]").forEach((h) => setTimeout(() => h.setAttribute("data-ready", ""), 60));
+// Une page préparée d'avance par le navigateur (préchargement au survol) attend d'être affichée pour jouer son arrivée.
+const affichee = (fn) => (document.prerendering ? document.addEventListener("prerenderingchange", fn, { once: true }) : fn());
+document.querySelectorAll("[data-page-head]").forEach((h) => affichee(() => setTimeout(() => h.setAttribute("data-ready", ""), 60)));
 
 // ---------- Accueil : le showroom, la voiture en 3D ----------
 const showroom = document.querySelector("[data-showroom]");
