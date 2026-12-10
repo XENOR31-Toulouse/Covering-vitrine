@@ -1,4 +1,4 @@
-// Animations du site (hors showroom 3D) : titres mot à mot avec reflet chromé, photos qui se dévoilent,
+// Animations du site (hors showroom 3D) : titres mot à mot, photos qui se dévoilent,
 // avant/après qui se montre tout seul, bandeau défilant, barre de lecture, boutons aimantés.
 // Tout reste lisible sans JavaScript et se fige si l'utilisateur demande moins d'animations.
 
@@ -16,7 +16,7 @@ const show = new IntersectionObserver((entries) => {
   }
 }, { rootMargin: "0px 0px -10% 0px" });
 
-// ---------- Titres : chaque mot monte de sous sa ligne, puis un reflet passe sur le chrome ----------
+// ---------- Titres : chaque mot monte de sous sa ligne ----------
 function splitWords(el) {
   let i = 0;
   const word = (content) => {

@@ -82,7 +82,7 @@ const partials = () => ({
 const SITE = site.url;
 // Image d'aperçu des liens. Changer le numéro à chaque nouvelle image : Discord, WhatsApp et les autres
 // gardent l'ancienne en cache tant que l'adresse ne change pas.
-const PARTAGE = "/partage.jpg?v=3";
+const PARTAGE = "/partage.jpg?v=4";
 // Fiche d'entreprise lue par Google (page d'accueil). Seuls les champs remplis dans site.config.js y figurent.
 const fiche = (description) => {
   const a = site.adresse;

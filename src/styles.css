@@ -2,10 +2,10 @@
  * paper: #020202 · accent: #2B55E6 (filet et focus seulement) · display: Archivo élargie demi-grasse · body: Inter · hero: voiture 3D plein cadre à droite, titre chromé à gauche, finitions à essayer · nav: logo à gauche, liens et devis à droite, fond qui se pose au défilement · footer: logo, liens, crédits · imagery: la voiture en 3D, photos d'illustration en attendant celles du client · signature: la teinte qui balaie la carrosserie comme un film posé
  * axes: noir/capitales-élargies/tricolore · posture: stage · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, une vitrine reste une vitrine ; l'argument est montré plutôt que dit, par la finition qu'on essaie soi-même */
-/* Hallmark · waive 2b · rampe d’une seule teinte gris argent tirée de deux jetons, --color-chrome-hi et --color-chrome-lo, 40 et 41 passent · les titres chromés reprennent la matière du lettrage du logo Frenchy Cover */
+/* Hallmark · waive 2b · rampe d’une seule teinte gris argent tirée de deux jetons, --color-chrome-hi et --color-chrome-lo, 40 et 41 passent · le chrome ne sert plus qu'au contour du bandeau défilant ; tous les titres sont en blanc uni */
 /* Hallmark · waive 38iii · chaque span du titre est une ligne entière, toutes dans le même chrome, aucun mot coloré à part · découpe en lignes pour l’animation d’entrée */
 /* Hallmark · waive 38ii · tous les grands titres en capitales élargies, jamais un mot isolé · une largeur posée, dans l’esprit du lettrage des marques automobiles */
-/* Hallmark · waive 1 · titres d'étapes en Inter sous un numéro chromé · le chrome reste réservé aux grands titres de section */
+/* Hallmark · waive 1 · titres d'étapes en Inter sous un numéro chromé · titres et numéros en blanc uni */
 @import url("@fontsource-variable/archivo/wdth.css");
 @import url("@fontsource/inter/400.css");
 @import url("@fontsource/inter/500.css");
@@ -22,7 +22,7 @@
 .display {
   font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase;
   letter-spacing: var(--tracking-display); line-height: 1;
-  background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--color-ink);
 }
 .display--section { font-size: var(--text-section); }
 
@@ -78,7 +78,7 @@
 .hero h1 { font-size: var(--text-display); }
 .hero h1 .line { display: block; overflow: hidden; padding-right: 0.12em; margin-right: -0.12em; }
 .hero h1 { background: none; }
-.hero h1 .line > span { display: block; padding-bottom: 0.06em; background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 .line > span { display: block; padding-bottom: 0.06em; }
 .hero__lede { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); max-width: 26rem; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); }
 .showroom > .filet { position: relative; z-index: 1; }
@@ -292,22 +292,12 @@
 /* =====================================================================
    Animations du site (hors showroom 3D), pilotées par motion.js
    ===================================================================== */
-/* Titres découpés en mots : chaque mot porte son propre chrome */
+/* Titres découpés en mots : chaque mot monte de sous sa ligne */
 [data-split] { background: none; }
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 0.14em 0.1em 0; margin: 0 -0.14em -0.1em 0; }
-.w__i, .hero h1 .line > span {
-  display: inline-block;
-  background-image:
-    linear-gradient(105deg, rgb(255 255 255 / 0) 42%, rgb(255 255 255 / 0.95) 50%, rgb(255 255 255 / 0) 58%),
-    linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%);
-  background-size: 300% 100%, 100% 100%; background-repeat: no-repeat; background-position: 0% 0, 0 0;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.hero h1 .line > span { display: block; }
-@keyframes reflet { from { background-position: 100% 0, 0 0; } to { background-position: 0% 0, 0 0; } }
+.w__i { display: inline-block; }
 .js-motion [data-split] .w__i { transform: translateY(112%) rotate(7deg); transform-origin: 0 100%; transition: transform 1050ms var(--ease-out) calc(var(--i) * 65ms); }
-.js-motion [data-split][data-shown] .w__i { transform: none; animation: reflet 1500ms var(--ease-in-out) calc(650ms + var(--i) * 65ms) both; }
-.js-motion .hero[data-ready] h1 .line > span { animation: reflet 1600ms var(--ease-in-out) 1500ms both; }
+.js-motion [data-split][data-shown] .w__i { transform: none; }
 .js-motion .hero[data-ready] h1 .line:nth-child(2) > span { animation-delay: 1620ms; }
 .js-motion .hero[data-ready] h1 .line:nth-child(3) > span { animation-delay: 1740ms; }
 
@@ -342,7 +332,7 @@
 .marquee__track { display: flex; width: max-content; will-change: transform; }
 .marquee__group { display: flex; align-items: center; flex-shrink: 0; }
 .marquee__group span { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.75rem, 7vw, 7.5rem); line-height: 1; padding-inline: 0.35em; white-space: nowrap; }
-.marquee__group span:nth-child(4n+1) { background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.marquee__group span:nth-child(4n+1) { color: var(--color-ink); }
 .marquee__group span:nth-child(4n+3) { color: transparent; -webkit-text-stroke: 1.5px var(--color-chrome-lo); }
 .marquee__group i { flex-shrink: 0; font-size: clamp(2.75rem, 7vw, 7.5rem); width: 0.3em; height: 0.34em; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--trico); }
 
@@ -365,7 +355,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .js-motion [data-split] .w__i, .js-motion .is-split > *, .js-motion [data-page-head] *, .js-motion .steps > li { opacity: 1; transform: none; animation: none; }
-  .js-motion .hero h1 .line > span { animation: none; }
   .js-motion [data-wipe] { clip-path: none; }
   .js-motion [data-wipe] img { scale: 1; }
   .btn--primary { translate: none; }
