@@ -97,6 +97,7 @@
 .tour__title { margin-top: var(--space-lg); font-size: var(--text-section); }
 .tour__text { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); }
 .tour__link { display: inline-block; margin-top: var(--space-xl); }
+.tour__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); margin-top: var(--space-xl); }
 .js-motion .tour__card[data-reveal] { transform: translateY(56px); transition-duration: 1100ms; }
 .js-motion .tour__card[data-reveal][data-shown] { transform: none; }
 
@@ -108,6 +109,8 @@
 .rail li { transition: color var(--dur-short) var(--ease-out); }
 .showroom:not([data-step="0"]) .rail { opacity: 1; }
 .showroom[data-step="1"] .rail li:nth-child(1), .showroom[data-step="2"] .rail li:nth-child(2), .showroom[data-step="3"] .rail li:nth-child(3), .showroom[data-step="4"] .rail li:nth-child(4) { color: var(--color-ink); }
+/* finale : les quatre prestations sont faites, toutes restent allumées */
+.showroom[data-step="5"] .rail li { color: var(--color-ink); }
 
 .teintes { --teinte: var(--c-rouge); margin: var(--space-2xl) 0 0; padding: 0; border: 0; min-width: 0; }
 .teintes legend { padding: 0; margin-bottom: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
@@ -264,7 +267,7 @@
   .tour__card { max-width: none; }
   .tour__title { font-size: var(--text-2xl); margin-top: var(--space-sm); }
   .tour__text { font-size: var(--text-md); margin-top: var(--space-sm); }
-  .tour__link { margin-top: var(--space-md); }
+  .tour__link, .tour__actions { margin-top: var(--space-md); }
   .rail { display: none; }
 
   .section__head { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); margin-bottom: var(--space-xl); }

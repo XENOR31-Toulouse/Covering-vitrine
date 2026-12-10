@@ -75,6 +75,7 @@ if (showroom && hero) {
   // Une prestation commence quand son texte entre par le bas de l'écran (la caméra se place pendant qu'il monte),
   // et finit quand il repart : l'effet se joue donc pendant qu'il est ancré. Elle s'achève quand la suivante entre.
   const steps = [...showroom.querySelectorAll("[data-step]")].filter((el) => el !== showroom);
+  const railCount = showroom.querySelectorAll(".rail li").length; // les prestations ; la finale vient après
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
   const progress = () => {
     const h = innerHeight;
@@ -89,7 +90,7 @@ if (showroom && hero) {
   const track = () => {
     const p = progress();
     showroom.dataset.step = String(p > 0 ? Math.min(steps.length, Math.ceil(p)) : 0);
-    showroom.style.setProperty("--tour", (p / steps.length).toFixed(4));
+    showroom.style.setProperty("--tour", (Math.min(p, railCount) / railCount).toFixed(4));
     onProgress(p);
   };
   addEventListener("scroll", track, { passive: true });

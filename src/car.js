@@ -54,7 +54,9 @@ const POSES = [
   { dist: 0.62, y: 0.75, ty: 0.4, rot: -0.45 }, // film de protection : au ras de la face avant
   { dist: 0.74, y: 2.0, ty: 0.6, rot: 1.9 }, // vitres teintées : trois quarts arrière, en surplomb, sur la lunette et les vitres arrière
   { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
+  { dist: 1.02, y: 1.15, ty: 0.4, rot: -0.7 }, // finale : la voiture se tourne vers nous, plan large un peu bas, comme une photo de catalogue
 ];
+const STEPS = POSES.length - 1; // prestations, puis la finale
 
 // Direction de la caméra vue de dessus (x, z) : elle regarde toujours la voiture depuis ce côté du studio
 const CAMERA_DIR = new THREE.Vector2(7.4, -8.3).normalize();
@@ -644,8 +646,9 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   function setTop(on) { top = !!on; wake(); }
 
   // ---------- Parcours des prestations, piloté par le défilement ----------
-  // p va de 0 (haut de page) à 4 (fin de l'esthétique). Chaque prestation occupe une unité :
+  // p va de 0 (haut de page) à 5 (fin de la finale). Chaque étape occupe une unité :
   // la caméra rejoint sa pose sur la première moitié, l'effet se joue sur la suite.
+  // Après les quatre prestations, la finale : la voiture terminée, présentée sous les flashs du studio.
   let pTarget = 0, p = 0, tour = null;
   const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1 };
   const A = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
@@ -680,13 +683,14 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     U.uFrom.value.copy(A.params); U.uTo.value.copy(A.params);
     U.uFromFx.value.copy(A.fx); U.uToFx.value.copy(A.fx);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
-    G.uTint.value = 0; envTour = 0; exposureBoost = 0;
+    G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringBoost.fill(0);
     throwStones(0);
     idleSince = performance.now();
   }
   let envTour = 0, exposureBoost = 0;
+  const ringBoost = RINGS.map(() => 0); // surcroît de lumière de chaque anneau (flashs de la finale)
   function applyTour(q) {
-    const k = Math.min(4, Math.max(1, Math.ceil(q)));
+    const k = Math.min(STEPS, Math.max(1, Math.ceil(q)));
     const t = clamp01(q - (k - 1));
     // caméra : de la pose précédente à celle de la prestation
     const m = easeInOut(clamp01(t / 0.5));
@@ -700,12 +704,23 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     look.zoom = lerp(fits[k - 1].zoom, fits[k].zoom, m);
     // effet de la prestation
     const e = smooth(clamp01((t - 0.3) / 0.55));
+    ringBoost.fill(0);
     if (k === 1) paint(A, B, e, 1.5, [0.85, 0.9, 1.0], 0.012);
     else if (k === 2) {
       // film de protection : le film se pose, puis les gravillons viennent s'y casser les dents
       paint(B, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
     }
     else if (k === 3) paint(F, F, 1, 0, [1, 1, 1], 0.012);
+    else if (k === 5) {
+      // finale : la voiture continue de tourner doucement sur elle-même, un dernier trait de lumière court
+      // sur toute la carrosserie sans rien changer, et les anneaux s'illuminent l'un après l'autre,
+      // comme les flashs d'une séance photo
+      // (tout se joue pendant que le texte est arrêté à l'écran, sur la seconde moitié de l'étape)
+      const f = smooth(clamp01((t - 0.52) / 0.44));
+      look.rot += smooth(clamp01((t - 0.4) / 0.6)) * 0.55;
+      paint(F, F, f, 1.3, [1, 0.96, 0.88], 0.008);
+      ringBoost.forEach((_, i) => { ringBoost[i] = 2.2 * smooth(clamp01(1 - Math.abs(f - (0.1 + i * 0.15)) / 0.12)); });
+    }
     else {
       // esthétique : pendant que la caméra se place, la peinture se ternit sous un voile de poussière ;
       // puis un trait de lumière repasse de l'arrière vers l'avant et lui rend sa profondeur
@@ -714,12 +729,13 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     }
     throwStones(k === 2 ? clamp01((t - 0.58) / 0.42) : 0);
     G.uTint.value = k < 3 ? 0 : k === 3 ? e : 1;
-    // esthétique : les lumières du studio tournent autour de la voiture
-    envTour = k === 4 ? e * Math.PI * 1.2 : 0;
-    exposureBoost = k === 4 ? Math.sin(Math.PI * e) * 0.2 : 0;
+    // esthétique : les lumières du studio tournent autour de la voiture, et continuent leur course pendant la finale
+    envTour = k === 4 ? e * Math.PI * 1.2 : k === 5 ? Math.PI * (1.2 + 0.5 * e) : 0;
+    // finale : chaque flash éclaire un instant tout le studio
+    exposureBoost = k === 4 ? Math.sin(Math.PI * e) * 0.2 : k === 5 ? Math.max(...ringBoost) * 0.06 : 0;
   }
   function scrub(value) {
-    pTarget = Math.min(4, Math.max(0, value));
+    pTarget = Math.min(STEPS, Math.max(0, value));
     wake();
   }
 
@@ -915,7 +931,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       });
       dolly = (1 - k) * 0.22;
       if (t < 1) moving = true; else intro = null;
-    }
+    } else rings.forEach((_, i) => lightRing(i, 1 + ringBoost[i])); // flashs de la finale
 
     if (Math.abs(pointerTarget - pointer) > 0.001) { pointer += (pointerTarget - pointer) * (1 - Math.exp(-dt * 3)); moving = true; }
     scene.environmentRotation.y = pointer * 0.45 + envTour;
