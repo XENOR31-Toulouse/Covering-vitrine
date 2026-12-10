@@ -83,9 +83,12 @@
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); }
 .showroom > .filet { position: relative; z-index: 1; }
 
-/* Parcours des prestations : un écran par prestation, le texte à gauche, la voiture à droite */
+/* Parcours des prestations : un écran par prestation, le texte à gauche, la voiture à droite.
+   Le texte monte, puis reste ancré à l'écran le temps que la prestation se pose sur la voiture,
+   et s'efface en repartant quand la suivante arrive (--sortie, calculé par main.js). */
 .tour { position: relative; z-index: 1; }
-.tour__step { min-height: 125svh; display: grid; align-items: center; pointer-events: none; }
+.tour__step { min-height: 180svh; pointer-events: none; }
+.tour__step > .container { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; opacity: calc(1 - var(--sortie, 0)); }
 .tour__card { max-width: 30rem; pointer-events: auto; }
 .tour__num { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); letter-spacing: 0.02em; }
 .tour__num span { font-family: var(--font-display); font-weight: 800; font-style: italic; color: var(--color-ink); }
@@ -256,7 +259,8 @@
   .hero { min-height: 100svh; align-items: start; }
   .hero__grid { padding-block: 52svh var(--space-xl); }
   .teintes { margin-top: var(--space-xl); }
-  .tour__step { min-height: 115svh; align-items: end; padding-bottom: var(--space-2xl); }
+  .tour__step { min-height: 170svh; }
+  .tour__step > .container { align-items: end; padding-bottom: var(--space-2xl); }
   .tour__card { max-width: none; }
   .tour__title { font-size: var(--text-2xl); margin-top: var(--space-sm); }
   .tour__text { font-size: var(--text-md); margin-top: var(--space-sm); }

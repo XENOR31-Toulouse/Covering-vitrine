@@ -71,11 +71,19 @@ if (showroom && hero) {
   };
   press({ color: "rouge", finish: "brillant" });
 
-  // Avancement du parcours des prestations : 0 en haut de page, +1 par prestation traversée
+  // Avancement du parcours des prestations : 0 en haut de page, +1 par prestation traversée.
+  // Une prestation commence quand son texte entre par le bas de l'écran (la caméra se place pendant qu'il monte),
+  // et finit quand il repart : l'effet se joue donc pendant qu'il est ancré. Elle s'achève quand la suivante entre.
   const steps = [...showroom.querySelectorAll("[data-step]")].filter((el) => el !== showroom);
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
   const progress = () => {
     const h = innerHeight;
-    return steps.reduce((p, el) => { const r = el.getBoundingClientRect(); return p + Math.min(1, Math.max(0, (h * 0.8 - r.top) / r.height)); }, 0);
+    return steps.reduce((p, el) => {
+      const r = el.getBoundingClientRect();
+      // le texte s'efface en repartant vers le haut, sur une petite moitié d'écran
+      el.style.setProperty("--sortie", clamp01((h - r.height - r.top) / (h * 0.45)).toFixed(3));
+      return p + clamp01((h - r.top) / r.height);
+    }, 0);
   };
   let onProgress = () => {};
   const track = () => {
