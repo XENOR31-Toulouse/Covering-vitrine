@@ -74,10 +74,12 @@
 .showroom[data-3d="off"] .showroom__stage { background: url("/photos/studio-noire.jpg") 70% 50% / cover no-repeat; }
 .hero { position: relative; z-index: 1; min-height: max(640px, 100svh); margin-top: -100svh; display: grid; align-items: center; }
 .hero__grid { padding-block: 120px var(--space-2xl); pointer-events: none; }
-.hero__text { max-width: 40rem; pointer-events: auto; position: relative; isolation: isolate; }
-/* Voile noir très diffus derrière le texte : il détache les écritures quand la voiture passe dessous. */
-.hero__text::before { content: ""; position: absolute; inset: -14% -34% -14% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(2 2 2 / 0.78) 0%, rgb(2 2 2 / 0.55) 45%, rgb(2 2 2 / 0.2) 75%, rgb(2 2 2 / 0) 100%); }
-.hero h1, .hero__lede, .teintes legend, .teintes__hint { text-shadow: 0 0 32px rgb(2 2 2 / 0.7), 0 2px 12px rgb(2 2 2 / 0.5); }
+.hero__text { max-width: 40rem; pointer-events: auto; }
+/* Voile noir très diffus derrière le texte du hero et des étapes du parcours :
+   il détache les écritures quand la voiture passe dessous. */
+.hero__text, .tour__card { position: relative; isolation: isolate; }
+.hero__text::before, .tour__card::before { content: ""; position: absolute; inset: -14% -34% -14% -22%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(2 2 2 / 0.78) 0%, rgb(2 2 2 / 0.55) 45%, rgb(2 2 2 / 0.2) 75%, rgb(2 2 2 / 0) 100%); }
+.hero h1, .hero__lede, .teintes legend, .teintes__hint, .tour__num, .tour__title, .tour__text { text-shadow: 0 0 32px rgb(2 2 2 / 0.7), 0 2px 12px rgb(2 2 2 / 0.5); }
 .hero h1 { font-size: var(--text-display); }
 .hero h1 .line { display: block; overflow: hidden; padding-right: 0.12em; margin-right: -0.12em; }
 .hero h1 { background: none; }
