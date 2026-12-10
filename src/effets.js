@@ -473,7 +473,8 @@ if (teintes && homeForm) {
   link.addEventListener("click", () => {
     const { prestation, projet, nom } = homeForm.elements;
     if (prestation) prestation.value = "covering";
-    const line = `Covering, finition ${NOMS[current] ?? current}.`;
+    const partiel = teintes.querySelector("[data-top]")?.getAttribute("aria-pressed") === "true";
+    const line = `Covering, finition ${NOMS[current] ?? current}${partiel ? ", toit et rétros en noir brillant" : ""}.`;
     // on n'écrase jamais ce que le visiteur a tapé lui-même
     if (projet && (!projet.value.trim() || projet.value === projet.dataset.auto)) { projet.value = line; projet.dataset.auto = line; }
     [prestation, projet].forEach((el) => {

@@ -8,19 +8,27 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
 
-// Rendu de chaque finition : rugosité, métal, vernis (clearcoat) et rugosité du vernis
+// Rendu de chaque finition : rugosité, métal, vernis (clearcoat) et rugosité du vernis.
+// lift : part des reflets dont les zones sombres sont éclaircies. Le chrome est un miroir : dans un
+// studio sombre il ne renverrait presque que du noir, alors ses ombres sont relevées pour qu'il reste argenté.
+// weave : trame tissée du carbone. flake : paillettes du métallisé, qui accrochent la lumière sous le vernis.
 export const FINISHES = {
   brillant: { token: "--f-brillant", rough: 0.16, metal: 0.1, cc: 1, ccr: 0.03 },
   mat: { token: "--f-mat", rough: 0.78, metal: 0.05, cc: 0, ccr: 0.6 },
   satine: { token: "--f-satine", rough: 0.42, metal: 0.4, cc: 0.35, ccr: 0.3 },
-  metallise: { token: "--f-metallise", rough: 0.26, metal: 0.85, cc: 1, ccr: 0.04 },
-  chrome: { token: "--f-chrome", rough: 0.03, metal: 1, cc: 0.4, ccr: 0.02 },
-  carbone: { token: "--f-carbone", rough: 0.32, metal: 0.5, cc: 1, ccr: 0.04 },
+  metallise: { token: "--f-metallise", rough: 0.26, metal: 0.85, cc: 1, ccr: 0.04, flake: 1 },
+  chrome: { token: "--f-chrome", rough: 0.03, metal: 1, cc: 0.4, ccr: 0.02, lift: 1 },
+  carbone: { token: "--f-carbone", rough: 0.32, metal: 0.5, cc: 1, ccr: 0.04, weave: 1 },
 };
 
 const css = getComputedStyle(document.documentElement);
 const colorOf = (name) => new THREE.Color(css.getPropertyValue(FINISHES[name].token).trim()).convertSRGBToLinear();
 const paramsOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.rough, f.metal, f.cc, f.ccr); };
+// Effets propres à la finition : reflets relevés, trame, paillettes. Le dernier (voile de poussière) sert au parcours.
+const fxOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.lift ?? 0, f.weave ?? 0, f.flake ?? 0, 0); };
+
+// Film de protection : nombre de gravillons qui viennent rebondir sur la face avant
+const STONES = 7;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -40,9 +48,12 @@ const POSES = [
   { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
 ];
 
+// Direction de la caméra vue de dessus (x, z) : elle regarde toujours la voiture depuis ce côté du studio
+const CAMERA_DIR = new THREE.Vector2(7.4, -8.3).normalize();
+
 // Studio photo : une pièce sombre, un grand softbox au plafond et de longues bandes de lumière
 // sur les côtés. Ce sont elles qui tracent les reflets nets le long de la carrosserie.
-function studioEnvironment() {
+function studioEnvironment(facing) {
   const env = new THREE.Scene();
   // murs sombres, un peu plus clairs vers l'horizon : le chrome et les teintes foncées gardent du modelé
   const roomGeo = new THREE.SphereGeometry(40, 32, 24);
@@ -54,7 +65,17 @@ function studioEnvironment() {
   }
   roomGeo.setAttribute("color", new THREE.Float32BufferAttribute(tints, 3));
   env.add(new THREE.Mesh(roomGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0x050506 }));
+  // sol : sombre sous la voiture, il s'éclaircit au loin pour rejoindre le bas des murs (un cyclo de studio).
+  // C'est lui que reflètent les flancs.
+  const floorGeo = new THREE.RingGeometry(0.01, 40, 48, 40);
+  const fpos = floorGeo.attributes.position, ftints = [];
+  for (let i = 0; i < fpos.count; i++) {
+    const s = 1.2 / Math.hypot(fpos.getX(i), fpos.getY(i), 1.2); // sinus de l'angle sous l'horizon
+    const k = 0.006 + 0.09 * Math.exp(-Math.pow(s / 0.25, 2));
+    ftints.push(k, k, k * 1.08);
+  }
+  floorGeo.setAttribute("color", new THREE.Float32BufferAttribute(ftints, 3));
+  const floor = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({ vertexColors: true }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = -1.2;
   env.add(floor);
   const light = (w, h, power, [x, y, z], warm = 0) => {
@@ -63,16 +84,27 @@ function studioEnvironment() {
     m.position.set(x, y, z); m.lookAt(0, 0.6, 0);
     env.add(m);
   };
-  // filet d'horizon tout autour du studio : un trait net le long des flancs, sous tous les angles
+  // filet d'horizon tout autour du studio : un trait net le long des flancs, sous tous les angles.
+  // Il s'éteint presque en face de la caméra (derrière la voiture) : vus en lumière rasante, le capot,
+  // le toit et le coffre le renverraient sinon en grand aplat blanc.
   const ring = (y, h, power) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, h, 64, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.BackSide }));
+    const geo = new THREE.CylinderGeometry(16, 16, h, 96, 1, true);
+    const rpos = geo.attributes.position, rtints = [];
+    for (let i = 0; i < rpos.count; i++) {
+      const off = wrapAngle(Math.atan2(rpos.getZ(i), rpos.getX(i)) - facing);
+      const k = power * (1 - 0.85 * Math.exp(-Math.pow(off / 0.95, 2)));
+      rtints.push(k, k, k);
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(rtints, 3));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }));
     m.position.y = y; env.add(m);
   };
   ring(1.6, 0.5, 2.2);
   ring(3.4, 0.16, 1.4);
   light(3, 12, 2.6, [0, 9, 0]); // softbox au plafond, dans la longueur de la voiture
   // panneaux verticaux : leurs reflets glissent sur la carrosserie quand la voiture tourne
-  for (const [a, power] of [[0.6, 4], [2.3, 3], [3.9, 3.5], [5.2, 2.5]]) light(1.1, 7, power, [Math.cos(a) * 11, 3.5, Math.sin(a) * 11]);
+  // (celui qui fait face à la caméra est plus étroit : le capot le renvoie en un trait fin, pas en aplat)
+  for (const [a, power, w = 1.1] of [[0.6, 4], [2.3, 2.4, 0.35], [3.9, 3.5], [5.2, 2.5]]) light(w, 7, power, [Math.cos(a) * 11, 3.5, Math.sin(a) * 11]);
   light(7, 1.6, 2.2, [0, 3.5, -12], 1); // contre-jour chaud
   return env;
 }
@@ -136,7 +168,8 @@ function bakeContactShadow(renderer, scene, car, bb, hide) {
   rtBlur.dispose(); hBlur.dispose(); vBlur.dispose(); depth.dispose();
 }
 
-export async function createCarScene({ canvas, host, reducedMotion, onReady }) {
+// avoid : le titre du haut de page, sous lequel la voiture ne doit pas passer
+export async function createCarScene({ canvas, host, reducedMotion, avoid, onReady }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -145,7 +178,7 @@ export async function createCarScene({ canvas, host, reducedMotion, onReady }) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
+  scene.environment = pmrem.fromScene(studioEnvironment(Math.atan2(-CAMERA_DIR.y, -CAMERA_DIR.x)), 0.02).texture;
   pmrem.dispose();
   scene.environmentIntensity = reducedMotion ? 1 : 0;
 
@@ -170,31 +203,84 @@ export async function createCarScene({ canvas, host, reducedMotion, onReady }) {
   const U = {
     uFromColor: { value: colorOf("mat") }, uToColor: { value: colorOf("mat") },
     uFrom: { value: paramsOf("mat") }, uTo: { value: paramsOf("mat") },
+    uFromFx: { value: fxOf("mat") }, uToFx: { value: fxOf("mat") },
     uEdge: { value: 10 }, uSoft: { value: 0.04 }, uBand: { value: 0.06 }, uGlow: { value: 0 },
     uGlowColor: { value: new THREE.Color(0.85, 0.9, 1.0) }, uPattern: { value: 0 },
+    // covering partiel. uTop : bord du film noir le long de la voiture, ligne de caisse (le pavillon est
+    // au-dessus), demi-largeur de la caisse (au-delà, ce sont les rétroviseurs), bas des rétroviseurs.
+    // uTopZ : le pavillon va du pied du pare-brise (x) au pied de la lunette (z) ; à partir de y, la ligne
+    // de caisse remonte de w pour passer au-dessus de la malle.
+    uTop: { value: new THREE.Vector4(-10, 10, 10, 10) }, uTopZ: { value: new THREE.Vector4(0, 0, 0, 0) },
+    // film de protection : là où un gravillon touche la carrosserie (xyz) et l'âge de l'onde (w, de 0 à 1 ; éteinte sinon)
+    uHit: { value: Array.from({ length: STONES }, () => new THREE.Vector4(0, 0, 0, -1)) },
   };
   const body = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.05 });
   let axis = "x";
   body.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, U);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vAxis;\nvarying vec3 vPos;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvAxis = transformed.${axis};\nvPos = transformed;`);
+      .replace("#include <common>", "#include <common>\nvarying float vAxis;\nvarying vec3 vPos;\nvarying vec3 vObjN;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvAxis = transformed.${axis};\nvPos = transformed;\nvObjN = normal;`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-varying float vAxis;
-uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo;
+varying float vAxis; varying vec3 vPos; varying vec3 vObjN;
+uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo; uniform vec4 uFromFx; uniform vec4 uToFx;
 uniform float uEdge; uniform float uSoft; uniform float uBand; uniform float uGlow; uniform vec3 uGlowColor; uniform float uPattern;
-varying vec3 vPos;`)
+uniform vec4 uTop; uniform vec4 uTopZ;
+uniform vec4 uHit[${STONES}];
+#define LIFT_GAMMA 0.72
+#define LIFT_GAIN 1.3
+#define WEAVE 32.0
+#define FLAKE 210.0
+float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+float vnoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash13(i), hash13(i + vec3(1, 0, 0)), f.x), mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), f.x), mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// sergé 2/2 du carbone : x = mèche de chaîne (1) ou de trame (0), y = bombé de la mèche
+vec2 twill(vec2 uv) {
+  vec2 c = floor(uv), f = fract(uv);
+  float warp = step(2.0, mod(c.x + c.y, 4.0));
+  return vec2(warp, sin(mix(f.y, f.x, warp) * 3.14159));
+}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 float side = smoothstep(uEdge - uSoft, uEdge + uSoft, vAxis);
-diffuseColor.rgb = mix(uToColor, uFromColor, side);`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(uTo.x, uFrom.x, side);")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(uTo.y, uFrom.y, side);")
+vec4 look = mix(uTo, uFrom, side);
+vec4 fx = mix(uToFx, uFromFx, side);
+diffuseColor.rgb = mix(uToColor, uFromColor, side);
+// covering partiel : le pavillon (montants et toit) et les rétroviseurs en noir brillant
+float belt = uTop.y + uTopZ.w * smoothstep(uTopZ.y, uTopZ.z, vPos.z);
+float topZone = max(step(uTopZ.x, vPos.z) * step(vPos.z, uTopZ.z) * smoothstep(belt - 0.005, belt + 0.005, vPos.y), step(uTop.z, abs(vPos.x)) * step(uTop.w, vPos.y));
+float top = topZone * (1.0 - smoothstep(uTop.x - uSoft, uTop.x + uSoft, vAxis));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), top);
+look = mix(look, vec4(0.1, 0.0, 1.0, 0.03), top);
+fx.xyz *= 1.0 - top;
+// carbone : la trame est projetée selon la face la plus en vue, et s'efface quand elle devient plus fine qu'un pixel
+vec3 tri = pow(abs(normalize(vObjN)), vec3(4.0)); tri /= tri.x + tri.y + tri.z;
+vec2 tw = twill(vPos.zy * WEAVE) * tri.x + twill(vPos.xz * WEAVE) * tri.y + twill(vPos.xy * WEAVE) * tri.z;
+float weave = fx.y * (1.0 - smoothstep(0.45, 1.0, length(fwidth(vPos)) * WEAVE));
+diffuseColor.rgb *= mix(1.0, mix(0.35, 3.4, tw.x) * (0.45 + 0.55 * tw.y), weave);
+look.x = mix(look.x, mix(0.5, 0.2, tw.x), weave);
+// voile de poussière : la teinte grisaille par plaques, le vernis ne reflète plus
+float dust = fx.w * (0.5 + 0.5 * (vnoise(vPos * 2.6) * 0.6 + vnoise(vPos * 11.0) * 0.4));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), dust * 0.45);
+look = mix(look, vec4(0.66, look.y * 0.35, 0.08, 0.6), dust);`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = look.x;")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = look.y;")
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+// métallisé : chaque paillette renvoie la lumière dans sa propre direction, sous le vernis qui reste lisse
+normal = normalize(normal + (hash33(floor(vPos * FLAKE)) - 0.5) * 0.07 * fx.z * (1.0 - smoothstep(0.7, 1.8, length(fwidth(vPos)) * FLAKE)));`)
       .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
-material.clearcoat = mix(uTo.z, uFrom.z, side);
-material.clearcoatRoughness = clamp(mix(uTo.w, uFrom.w, side), 0.0, 1.0);
+material.clearcoat = look.z;
+material.clearcoatRoughness = clamp(look.w, 0.0, 1.0);
+#endif`)
+      .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+radiance = mix(radiance, pow(max(radiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_GAIN, fx.x);
+#ifdef USE_CLEARCOAT
+clearcoatRadiance = mix(clearcoatRadiance, pow(max(clearcoatRadiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_GAIN, fx.x);
 #endif`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 float band = exp(-pow((vAxis - uEdge) / uBand, 2.0));
@@ -204,7 +290,18 @@ vec2 q = vec2(vPos.x, vPos.y + vPos.z) * 16.0;
 float g = min(abs(fract(q.x) - 0.5), min(abs(fract(q.x * 0.5 + q.y * 0.866) - 0.5), abs(fract(-q.x * 0.5 + q.y * 0.866) - 0.5)));
 float grid = 1.0 - smoothstep(0.0, 0.05, g);
 float halo = exp(-pow((vAxis - uEdge) / (uBand * 5.0), 2.0));
-totalEmissiveRadiance += uGlowColor * uPattern * grid * halo * uGlow * 1.4;`);
+totalEmissiveRadiance += uGlowColor * uPattern * grid * halo * uGlow * 1.4;
+// un gravillon touche le film : un éclat, puis une onde qui s'élargit en révélant la trame du film
+for (int i = 0; i < ${STONES}; i++) {
+  float age = uHit[i].w;
+  if (age > 0.0 && age < 1.0) {
+    float d = distance(vPos, uHit[i].xyz);
+    float ring = exp(-pow((d - age * 0.34) / 0.02, 2.0)) * (1.0 - age) * (1.0 - age);
+    float inside = (1.0 - smoothstep(age * 0.34 - 0.02, age * 0.34, d)) * (1.0 - age) * (1.0 - age);
+    float spark = exp(-pow(d / 0.045, 2.0)) * (1.0 - smoothstep(0.0, 0.3, age));
+    totalEmissiveRadiance += vec3(0.55, 0.78, 1.0) * (ring * 1.1 + inside * grid * 0.9 + spark * 2.2);
+  }
+}`);
   };
 
   // Vitres : la teinte glisse de la lunette vers l'avant et s'arrête au montant central :
@@ -262,6 +359,10 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   U.uSoft.value = span * 0.008; U.uBand.value = span * 0.012;
   U.uEdge.value = axisMax + span;
   G.uRear.value = axisMax;
+  // covering partiel : repères du pavillon et des rétroviseurs sur ce modèle (voir uTop et uTopZ)
+  const TOP = { belt: 0.915, side: 0.835, mirror: 0.85, front: -1.03, rise: 1.0, rear: 1.63, lift: 0.1 };
+  U.uTop.value.set(axisMin - span, TOP.belt, TOP.side, TOP.mirror);
+  U.uTopZ.value.set(TOP.front, TOP.rise, TOP.rear, TOP.lift);
 
   // Ombre douce sous la voiture
   const shadowTex = (() => {
@@ -286,6 +387,97 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
 
   bakeContactShadow(renderer, scene, car, bb, [floor, shadow]);
 
+  // Film de protection : des gravillons arrivent de la route, touchent la face avant et rebondissent.
+  // Les points d'impact sont cherchés sur la carrosserie peinte, en visant depuis l'avant de la voiture.
+  const stones = (() => {
+    scene.updateMatrixWorld(true);
+    const painted = meshes.filter((m) => m.material === body);
+    const ray = new THREE.Raycaster();
+    // on vise toute la face avant ; ne comptent que les tirs qui touchent de la peinture (ni calandre, ni phares)
+    const found = [];
+    for (let i = -5; i <= 5; i++) for (let j = 0; j <= 5; j++) {
+      const x = i * 0.15, y = 0.3 + j * 0.11;
+      // une arrivée un peu montante, un peu de travers : jamais deux fois la même
+      const dir = new THREE.Vector3(Math.sin(x * 37 + y * 11) * 0.08 - x * 0.06, 0.1 + Math.abs(Math.sin(x * 13 - y * 29)) * 0.1, 1).normalize();
+      const from = new THREE.Vector3(x, y, axisMin - 0.4).addScaledVector(dir, -1);
+      ray.set(car.localToWorld(from.clone()), dir.clone().transformDirection(car.matrixWorld));
+      const hit = ray.intersectObjects(painted, false)[0];
+      if (!hit) continue;
+      const at = car.worldToLocal(hit.point.clone());
+      if (at.z > axisMin + span * 0.3) continue; // passé à travers la calandre : trop loin derrière
+      const normal = hit.face.normal.clone();
+      if (normal.dot(dir) > 0) normal.negate();
+      const out = dir.clone().reflect(normal); out.y = Math.abs(out.y) + 0.25; out.normalize();
+      found.push({ at, dir, out });
+    }
+    // on garde les impacts les plus écartés les uns des autres, en alternant d'un côté à l'autre de la voiture
+    const list = [];
+    while (list.length < STONES && found.length) {
+      let best = 0, score = -Infinity;
+      found.forEach((f, i) => {
+        const gap = list.length ? Math.min(...list.map((s) => s.at.distanceTo(f.at))) : -Math.abs(f.at.x + 0.5);
+        if (gap > score) { score = gap; best = i; }
+      });
+      const [s] = found.splice(best, 1);
+      s.start = (list.length / STONES) * 0.6 + (list.length % 2) * 0.035;
+      list.push(s);
+    }
+    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.34, 0.33, 0.31) }), list.length || 1);
+    mesh.frustumCulled = false; mesh.visible = false;
+    car.add(mesh);
+    return { list, mesh };
+  })();
+  const stoneAt = new THREE.Object3D(), stoneAxis = new THREE.Vector3(0, 0, 1), stoneWay = new THREE.Vector3();
+  // g : avancement de la pluie de gravillons, de 0 à 1. Chaque gravillon vole, touche, rebondit en retombant.
+  function throwStones(g) {
+    const on = g > 0 && g < 1;
+    stones.mesh.visible = on;
+    stones.list.forEach((s, i) => {
+      const fly = (g - s.start) / 0.13, bounce = (g - s.start - 0.13) / 0.27;
+      U.uHit.value[i].set(s.at.x, s.at.y, s.at.z, on && bounce > 0 && bounce < 1 ? bounce : -1);
+      let size = 0, stretch = 1;
+      if (on && fly > 0 && fly <= 1) {
+        stoneAt.position.copy(s.at).addScaledVector(s.dir, -(1 - fly) * 2.4);
+        stoneWay.copy(s.dir); size = 0.015; stretch = 3.2;
+      } else if (on && bounce > 0 && bounce < 1) {
+        stoneAt.position.copy(s.at).addScaledVector(s.out, bounce * 0.85);
+        stoneAt.position.y -= bounce * bounce * 0.75;
+        stoneWay.copy(s.out).multiplyScalar(0.85); stoneWay.y -= bounce * 1.5; stoneWay.normalize();
+        size = 0.015 * (1 - bounce * bounce); stretch = 2.2;
+      }
+      stoneAt.quaternion.setFromUnitVectors(stoneAxis, stoneWay);
+      stoneAt.scale.set(size, size, size * stretch);
+      stoneAt.updateMatrix();
+      stones.mesh.setMatrixAt(i, stoneAt.matrix);
+    });
+    stones.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // Reflet sur le sol du studio : la voiture est dessinée une seconde fois, retournée sous le sol, puis
+  // un voile posé au sol l'estompe. Le reflet est net au pied de la voiture et s'efface en s'éloignant,
+  // comme sur un sol brillant. Grand écran seulement : sur téléphone le texte passe devant, et ça coûte.
+  const reflection = new THREE.Group();
+  for (const m of meshes) {
+    if (m.material.transparent || m.material.transmission > 0) continue;
+    const copy = new THREE.Mesh(m.geometry, m.material);
+    copy.renderOrder = -3;
+    reflection.add(copy);
+  }
+  reflection.scale.y = -1;
+  const veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 18).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      uniforms: { uHalf: { value: new THREE.Vector2(bb.max.x * 0.9, span * 0.48) } },
+      vertexShader: "varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      // ce qui est déjà dessiné (le reflet, rien d'autre) est multiplié par la force du reflet à cet endroit du sol
+      fragmentShader: "varying vec2 vAt; uniform vec2 uHalf; void main() { float k = 1.0 - smoothstep(0.0, 2.2, length(max(abs(vAt) - uHalf, 0.0))); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.26 * k * k); }",
+      blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor,
+      depthTest: false, depthWrite: false,
+    }),
+  );
+  veil.renderOrder = -2;
+  turntable.add(reflection, veil);
+
   // Un échantillon de points de la carrosserie, pour vérifier que la voiture tient dans la partie libre de l'écran
   // (plus juste que les coins de sa boîte englobante, qui la grossissent dès qu'on la voit de biais)
   const hull = [];
@@ -299,14 +491,14 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   // ---------- Pose de la teinte (haut de page) ----------
   let current = "mat", sweep = null;
   const settle = () => {
-    U.uFromColor.value.copy(U.uToColor.value); U.uFrom.value.copy(U.uTo.value);
+    U.uFromColor.value.copy(U.uToColor.value); U.uFrom.value.copy(U.uTo.value); U.uFromFx.value.copy(U.uToFx.value);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0; U.uPattern.value = 0; sweep = null;
   };
   function setFinish(name, { instant = false } = {}) {
     if (!FINISHES[name] || name === current || tour) return;
     if (sweep) settle();
     current = name;
-    U.uToColor.value = colorOf(name); U.uTo.value = paramsOf(name);
+    U.uToColor.value = colorOf(name); U.uTo.value = paramsOf(name); U.uToFx.value = fxOf(name);
     if (instant || reducedMotion) { settle(); wake(); return; }
     // tant que le bord n'est pas passé, l'ancienne teinte reste visible derrière
     U.uEdge.value = axisMin - span * 0.05;
@@ -315,17 +507,24 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     wake();
   }
 
+  // ---------- Covering partiel : le toit et les rétroviseurs en noir brillant ----------
+  // Le film noir se pose de l'avant vers l'arrière, et se retire dans l'autre sens.
+  let top = false, topK = 0;
+  function setTop(on) { top = !!on; wake(); }
+
   // ---------- Parcours des prestations, piloté par le défilement ----------
   // p va de 0 (haut de page) à 4 (fin de l'esthétique). Chaque prestation occupe une unité :
   // la caméra rejoint sa pose sur la première moitié, l'effet se joue sur la suite.
   let pTarget = 0, p = 0, tour = null;
   const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1 };
-  const A = { color: new THREE.Color(), params: new THREE.Vector4() };
-  const B = { color: new THREE.Color(), params: new THREE.Vector4() };
-  const F = { color: new THREE.Color(), params: new THREE.Vector4() };
+  const A = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
+  const B = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
+  const F = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
+  const D = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() }; // la même, sous un voile terne
   const paint = (from, to, e, glow, glowColor, band) => {
     U.uFromColor.value.copy(from.color); U.uFrom.value.copy(from.params);
     U.uToColor.value.copy(to.color); U.uTo.value.copy(to.params);
+    U.uFromFx.value.copy(from.fx); U.uToFx.value.copy(to.fx);
     U.uEdge.value = axisMin - span * 0.05 + span * 1.1 * e;
     U.uGlow.value = e > 0 && e < 1 ? Math.sin(Math.PI * e) * glow : 0;
     U.uGlowColor.value.setRGB(...glowColor); U.uBand.value = span * band; U.uPattern.value = 0;
@@ -335,8 +534,8 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     dragging = false; velocity = 0;
     // la teinte du haut de page devient la teinte « avant » ; le covering pose une teinte franche
     const to = current === "metallise" ? "brillant" : "metallise";
-    A.color.copy(colorOf(current)); A.params.copy(paramsOf(current));
-    B.color.copy(colorOf(to)); B.params.copy(paramsOf(to));
+    A.color.copy(colorOf(current)); A.params.copy(paramsOf(current)); A.fx.copy(fxOf(current));
+    B.color.copy(colorOf(to)); B.params.copy(paramsOf(to)); B.fx.copy(fxOf(to)); F.fx.copy(B.fx);
     // film de protection : même teinte, vernis plus profond et plus net
     F.color.copy(B.color); F.params.set(B.params.x * 0.45, B.params.y, 1, 0.01);
     tour = { rot: wrapAngle(turntable.rotation.y) };
@@ -345,8 +544,10 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     tour = null;
     U.uFromColor.value.copy(A.color); U.uToColor.value.copy(A.color);
     U.uFrom.value.copy(A.params); U.uTo.value.copy(A.params);
+    U.uFromFx.value.copy(A.fx); U.uToFx.value.copy(A.fx);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
     G.uTint.value = 0; envTour = 0; exposureBoost = 0;
+    throwStones(0);
     idleSince = performance.now();
   }
   let envTour = 0, exposureBoost = 0;
@@ -355,7 +556,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     const t = clamp01(q - (k - 1));
     // caméra : de la pose précédente à celle de la prestation
     const m = easeInOut(clamp01(t / 0.5));
-    const from = k === 1 ? { dist: 1, y: base.y, ty: 0.45, pan: 0, rot: tour.rot } : POSES[k - 1];
+    const from = k === 1 ? { dist: 1, y: base.y, ty: fits[0].ty, pan: 0, rot: tour.rot } : POSES[k - 1];
     const to = POSES[k];
     look.dist = lerp(from.dist, to.dist, m);
     look.y = lerp(from.y, to.y, m);
@@ -366,15 +567,18 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     // effet de la prestation
     const e = smooth(clamp01((t - 0.3) / 0.55));
     if (k === 1) paint(A, B, e, 1.5, [0.85, 0.9, 1.0], 0.012);
-    else if (k === 2) { paint(B, F, e, 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1; }
+    else if (k === 2) {
+      // film de protection : le film se pose, puis les gravillons viennent s'y casser les dents
+      paint(B, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
+    }
     else if (k === 3) paint(F, F, 1, 0, [1, 1, 1], 0.012);
     else {
-      // esthétique : un trait de lumière repasse de l'arrière vers l'avant
-      paint(F, F, 1, 0, [1, 1, 1], 0.012);
-      U.uEdge.value = axisMax + span * 0.05 - span * 1.1 * e;
-      U.uGlow.value = e > 0 && e < 1 ? Math.sin(Math.PI * e) * 0.9 : 0;
-      U.uGlowColor.value.setRGB(1, 0.92, 0.8); U.uBand.value = span * 0.006;
+      // esthétique : pendant que la caméra se place, la peinture se ternit sous un voile de poussière ;
+      // puis un trait de lumière repasse de l'arrière vers l'avant et lui rend sa profondeur
+      D.color.copy(F.color); D.params.copy(F.params); D.fx.copy(F.fx); D.fx.w = smooth(clamp01(t / 0.3));
+      paint(F, D, 1 - e, 0.9, [1, 0.92, 0.8], 0.006);
     }
+    throwStones(k === 2 ? clamp01((t - 0.58) / 0.42) : 0);
     G.uTint.value = k < 3 ? 0 : k === 3 ? e : 1;
     // esthétique : les lumières du studio tournent autour de la voiture
     envTour = k === 4 ? e * Math.PI * 1.2 : 0;
@@ -406,17 +610,23 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   // ---------- Taille et cadrage ----------
   // Grand écran : la voiture à droite, le texte à gauche. Téléphone : la voiture dans le haut de l'écran.
   let wide = true;
-  const base = { d: 11.12, y: 1.95, dir: new THREE.Vector2(7.4, -8.3).normalize() };
+  const base = { d: 11.12, y: 1.95, dir: CAMERA_DIR };
   // Zone libre de l'écran (hors menu, texte et rail), en tangentes d'angle depuis l'axe de la caméra
   const safe = { l: -1, r: 1, t: 1, b: -1 };
   // Pour chaque cadrage (0 = haut de page, puis une prestation chacun) : le recul et le décalage latéral
   // qui gardent la voiture entière dans la zone libre. Recalculés à chaque changement de taille.
-  const fits = POSES.map(() => ({ zoom: 1, pan: 0 }));
+  // En haut de page s'y ajoute ty, la hauteur visée : la voiture descend dans l'image pour passer sous le titre.
+  const fits = POSES.map(() => ({ zoom: 1, pan: 0, ty: 0.45 }));
+  // Le titre du haut de page déborde à droite de la colonne de texte : à sa gauche (r), rien ne doit
+  // monter plus haut que son pied (b). Mêmes unités que la zone libre.
+  let title = null;
+  const textNodes = (el) => { const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) out.push(w.currentNode); return out; };
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     wide = w >= 960;
+    reflection.visible = veil.visible = wide;
     // grand écran : la voiture centrée vers les trois quarts de la largeur, à droite du texte
     const shift = wide ? w * 0.38 : 0;
     const lift = wide ? 0 : h * 0.34;
@@ -436,14 +646,35 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     // à gauche, la colonne de texte des prestations fait environ 540 px de large
     if (wide) { safe.l = tx(Math.max(w * 0.42, 540)); safe.r = tx(w * 0.97); safe.t = ty(96); safe.b = ty(h - 84); }
     else { safe.l = tx(w * 0.03); safe.r = tx(w * 0.97); safe.t = ty(76); safe.b = ty(h * 0.6); }
+    // Titre du haut de page, mesuré sur son texte (ses lignes occupent toute la colonne) et replacé
+    // là où il se trouve quand la page est tout en haut
+    title = null;
+    if (wide && avoid) {
+      const stage = host.getBoundingClientRect(), top = host.parentElement.getBoundingClientRect().top;
+      const range = document.createRange();
+      let right = -Infinity;
+      for (const node of textNodes(avoid)) { range.selectNodeContents(node); for (const b of range.getClientRects()) right = Math.max(right, b.right); }
+      const edge = right - stage.left + 28;
+      if (edge > Math.max(w * 0.42, 540)) title = { r: tx(edge), b: ty(avoid.getBoundingClientRect().bottom - top + 10) };
+    }
     // haut de page : la voiture tourne, le recul doit convenir sous tous les angles
     // (sans décalage : la voiture tourne autour de son centre)
     // Sur téléphone, on tolère que le nez et l'arrière dépassent un peu au moment où elle passe de profil :
     // sinon elle paraîtrait toute petite de trois quarts.
-    fits[0].zoom = 1; fits[0].pan = 0;
+    const hero = fits[0];
+    hero.zoom = 1; hero.pan = 0; hero.ty = 0.45;
     const { l, r } = safe;
     if (!wide) { safe.l = tx(-w * 0.12); safe.r = tx(w * 1.12); }
-    for (let i = 0; i < 24; i++) fits[0].zoom = Math.max(fits[0].zoom, fit(1, base.y, 0.45, (i / 24) * Math.PI * 2, false).zoom);
+    for (let pass = 0; pass < 16; pass++) {
+      let over = 0, into = -Infinity;
+      for (let i = 0; i < 24; i++) {
+        const e = extent(base.d * hero.zoom, base.y, hero.ty, 0, (i / 24) * Math.PI * 2);
+        over = Math.max(over, overflow(e)); into = Math.max(into, e.o);
+      }
+      if (over > 1.002) hero.zoom *= 1 + (over - 1) * 1.05; // elle déborde : la caméra recule
+      else if (into > 0) hero.ty += into * base.d * hero.zoom * 1.08; // elle monte sous le titre : la caméra vise plus haut, la voiture descend
+      else break;
+    }
     safe.l = l; safe.r = r;
     // prestations : la voiture est recentrée dans la zone libre, puis reculée si elle déborde encore
     for (let k = 1; k < POSES.length; k++) { const s = POSES[k]; Object.assign(fits[k], fit(s.dist, s.y, s.ty, s.rot, true)); }
@@ -452,7 +683,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
 
   // Étendue de la voiture à l'écran pour un cadrage donné, en tangentes d'angle depuis l'axe de la caméra
   const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  const ext = { l: 0, r: 0, t: 0, b: 0 };
+  const ext = { l: 0, r: 0, t: 0, b: 0, o: 0 }; // o : de combien la voiture monte sous le titre du haut de page
   function extent(d, y, ty, pan, rot) {
     const px = base.dir.y * pan, pz = -base.dir.x * pan;
     const cx = base.dir.x * d + px, cz = base.dir.y * d + pz;
@@ -460,11 +691,12 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     right.crossVectors(fwd, UP).normalize();
     up.crossVectors(right, fwd);
     const c = Math.cos(rot), s = Math.sin(rot);
-    ext.l = ext.b = Infinity; ext.r = ext.t = -Infinity;
+    ext.l = ext.b = Infinity; ext.r = ext.t = ext.o = -Infinity;
     for (const p of hull) {
       v.set(p.x * c + p.z * s - cx, p.y - y, -p.x * s + p.z * c - cz);
       const z = v.dot(fwd), x = v.dot(right) / z, yy = v.dot(up) / z;
       ext.l = Math.min(ext.l, x); ext.r = Math.max(ext.r, x); ext.b = Math.min(ext.b, yy); ext.t = Math.max(ext.t, yy);
+      if (title && x < title.r) ext.o = Math.max(ext.o, yy - title.b);
     }
     return ext;
   }
@@ -482,6 +714,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     return { zoom: d / d0, pan };
   }
   new ResizeObserver(resize).observe(host);
+  document.fonts?.ready.then(resize); // la largeur du titre change quand sa police arrive
 
   // ---------- Boucle : ne tourne que si la scène est visible et que quelque chose bouge ----------
   let visible = true, running = false, last = performance.now(), intro = null;
@@ -504,7 +737,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
       turntable.rotation.y = look.rot;
     } else {
       if (tour) leaveTour();
-      look.dist = 1; look.y = base.y; look.ty = 0.45; look.pan = 0; look.zoom = fits[0].zoom;
+      look.dist = 1; look.y = base.y; look.ty = fits[0].ty; look.pan = 0; look.zoom = fits[0].zoom;
       if (sweep) {
         const t = Math.min((now - sweep.t0) / sweep.dur, 1), k = easeInOut(t);
         U.uEdge.value = axisMin - span * 0.05 + (span * 1.1) * k;
@@ -515,6 +748,12 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
         if (Math.abs(velocity) > 0.0002) { turntable.rotation.y += velocity; velocity *= 0.94; moving = true; }
         else if (!reducedMotion && now - idleSince > 1200) { turntable.rotation.y += dt * 0.12; moving = true; }
       } else moving = true;
+    }
+
+    if (topK !== (top ? 1 : 0)) {
+      topK = reducedMotion ? (top ? 1 : 0) : clamp01(topK + (top ? dt : -dt) / 1.2);
+      U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * easeInOut(topK);
+      moving = true;
     }
 
     // allumage du studio au chargement : la lumière monte, la caméra s'approche
@@ -545,5 +784,5 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   if (!reducedMotion) intro = performance.now();
   running = true; last = performance.now(); frame(last);
   onReady?.();
-  return { setFinish, scrub, get current() { return current; }, get inTour() { return !!tour; } };
+  return { setFinish, setTop, scrub, get current() { return current; }, get inTour() { return !!tour; } };
 }

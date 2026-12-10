@@ -88,7 +88,7 @@ if (showroom && hero) {
   if (hasWebGL()) {
     const canvas = showroom.querySelector("[data-canvas]");
     import("./car.js").then(({ createCarScene, FINISHES }) =>
-      createCarScene({ canvas, host: canvas.parentElement, reducedMotion, onReady: () => showroom.setAttribute("data-3d", "on") })
+      createCarScene({ canvas, host: canvas.parentElement, reducedMotion, avoid: hero.querySelector("h1"), onReady: () => showroom.setAttribute("data-3d", "on") })
         .then((car) => {
           onProgress = (p) => car.scrub(p);
           track();
@@ -98,6 +98,13 @@ if (showroom && hero) {
           // Intro : la voiture arrive en mat pendant que le studio s'allume, puis le rouge brillant se pose
           setTimeout(() => choose("brillant"), reducedMotion ? 0 : 1300);
           buttons.forEach((b) => b.addEventListener("click", () => { auto = false; clearInterval(timer); choose(b.dataset.finish); }));
+          // Covering partiel : le toit et les rétroviseurs passent en noir brillant
+          const topButton = showroom.querySelector("[data-top]");
+          topButton?.addEventListener("click", () => {
+            const on = topButton.getAttribute("aria-pressed") !== "true";
+            topButton.setAttribute("aria-pressed", String(on));
+            car.setTop(on);
+          });
           // Tant qu'on ne touche à rien, les finitions défilent
           if (auto) timer = setInterval(() => {
             if (!auto || document.hidden || car.inTour || window.scrollY > innerHeight * 0.5) return;

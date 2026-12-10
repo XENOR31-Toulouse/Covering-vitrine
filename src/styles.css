@@ -115,7 +115,13 @@
 .teinte__hex--chrome { background: var(--chrome); }
 .teinte[aria-pressed="true"] .teinte__hex { transform: scale(1.14); }
 .teinte[aria-pressed="true"] > span:last-child { background: var(--trico) no-repeat left bottom / 100% 2px; padding-bottom: var(--space-3xs); }
-.teintes__hint { margin-top: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
+.option { display: inline-flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-xs); background: none; border: var(--rule-hair) solid var(--color-field-rule); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-xs); cursor: pointer; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.option:hover, .option[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-muted); }
+.option__switch { position: relative; width: 28px; height: 16px; border-radius: var(--radius-pill); background: var(--color-field-rule); transition: background var(--dur-short) var(--ease-out); }
+.option__switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-muted); transition: transform var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out); }
+.option[aria-pressed="true"] .option__switch { background: var(--color-accent); }
+.option[aria-pressed="true"] .option__switch::after { transform: translateX(12px); background: var(--color-white); }
+.teintes__hint {margin-top: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
 .showroom[data-3d="off"] .teintes { display: none; }
 
 /* ---------- Sections ---------- */
