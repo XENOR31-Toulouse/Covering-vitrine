@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
+import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
 
 // Rendu de chaque finition : rugosité, métal, vernis (clearcoat) et rugosité du vernis
 export const FINISHES = {
@@ -29,15 +30,111 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Cadrages du parcours : distance (1 = cadrage du haut de page), hauteur de caméra, point visé,
-// décalage latéral (pour garder la voiture dans le cadre en gros plan), rotation de la voiture.
-// 0 = haut de page, puis une pose par prestation.
+// rotation de la voiture. 0 = haut de page, puis une pose par prestation.
+// Selon la taille de l'écran, chaque cadrage est ensuite recentré et reculé si besoin (voir fit()).
 const POSES = [
   null,
-  { dist: 0.86, y: 1.5, ty: 0.42, pan: 0, rot: -1.05 }, // covering : trois quarts avant, le film court sur tout le flanc
-  { dist: 0.62, y: 0.75, ty: 0.4, pan: 0.3, rot: -0.45 }, // film de protection : au ras de la face avant
-  { dist: 0.74, y: 2.0, ty: 0.6, pan: 0.15, rot: 1.9 }, // vitres teintées : trois quarts arrière, en surplomb, sur la lunette et les vitres arrière
-  { dist: 0.8, y: 1.3, ty: 0.42, pan: 0.1, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
+  { dist: 0.86, y: 1.5, ty: 0.42, rot: -1.05 }, // covering : trois quarts avant, le film court sur tout le flanc
+  { dist: 0.62, y: 0.75, ty: 0.4, rot: -0.45 }, // film de protection : au ras de la face avant
+  { dist: 0.74, y: 2.0, ty: 0.6, rot: 1.9 }, // vitres teintées : trois quarts arrière, en surplomb, sur la lunette et les vitres arrière
+  { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
 ];
+
+// Studio photo : une pièce sombre, un grand softbox au plafond et de longues bandes de lumière
+// sur les côtés. Ce sont elles qui tracent les reflets nets le long de la carrosserie.
+function studioEnvironment() {
+  const env = new THREE.Scene();
+  // murs sombres, un peu plus clairs vers l'horizon : le chrome et les teintes foncées gardent du modelé
+  const roomGeo = new THREE.SphereGeometry(40, 32, 24);
+  const pos = roomGeo.attributes.position, tints = [];
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i) / 40; // -1 (sol) à 1 (plafond)
+    const k = 0.018 + 0.09 * Math.exp(-Math.pow((h - 0.05) / 0.22, 2));
+    tints.push(k, k, k * 1.08);
+  }
+  roomGeo.setAttribute("color", new THREE.Float32BufferAttribute(tints, 3));
+  env.add(new THREE.Mesh(roomGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: 0x050506 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -1.2;
+  env.add(floor);
+  const light = (w, h, power, [x, y, z], warm = 0) => {
+    const color = new THREE.Color(1, 1 - warm * 0.08, 1 - warm * 0.18).multiplyScalar(power);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0.6, 0);
+    env.add(m);
+  };
+  // filet d'horizon tout autour du studio : un trait net le long des flancs, sous tous les angles
+  const ring = (y, h, power) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(16, 16, h, 64, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(power), side: THREE.BackSide }));
+    m.position.y = y; env.add(m);
+  };
+  ring(1.6, 0.5, 2.2);
+  ring(3.4, 0.16, 1.4);
+  light(3, 12, 2.6, [0, 9, 0]); // softbox au plafond, dans la longueur de la voiture
+  // panneaux verticaux : leurs reflets glissent sur la carrosserie quand la voiture tourne
+  for (const [a, power] of [[0.6, 4], [2.3, 3], [3.9, 3.5], [5.2, 2.5]]) light(1.1, 7, power, [Math.cos(a) * 11, 3.5, Math.sin(a) * 11]);
+  light(7, 1.6, 2.2, [0, 3.5, -12], 1); // contre-jour chaud
+  return env;
+}
+
+// Ombre de contact : on regarde la voiture par en dessous une seule fois au chargement, on garde ce
+// qui est près du sol (les pneus, le bas de caisse), on floute, et on pose l'image au sol sous la voiture.
+function bakeContactShadow(renderer, scene, car, bb, hide) {
+  const w = (bb.max.x - bb.min.x) * 1.5, d = (bb.max.z - bb.min.z) * 1.25, height = 0.55;
+  const size = 512;
+  const rt = new THREE.WebGLRenderTarget(size, size), rtBlur = new THREE.WebGLRenderTarget(size, size);
+  rt.texture.generateMipmaps = false; rtBlur.texture.generateMipmaps = false;
+
+  const group = new THREE.Group();
+  group.position.y = 0.003;
+  car.add(group);
+  const geo = new THREE.PlaneGeometry(w, d).rotateX(Math.PI / 2);
+  const plane = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rt.texture, transparent: true, depthWrite: false, toneMapped: false }));
+  plane.scale.y = -1; plane.renderOrder = 0;
+  group.add(plane);
+  const cam = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0, height);
+  cam.rotation.x = Math.PI / 2;
+  group.add(cam);
+
+  const depth = new THREE.MeshDepthMaterial();
+  depth.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );",
+      "gl_FragColor = vec4( vec3( 0.0 ), pow( 1.0 - fragCoordZ, 1.6 ) * 1.4 );",
+    );
+  };
+  depth.depthTest = false; depth.depthWrite = false;
+
+  const hBlur = new THREE.ShaderMaterial(HorizontalBlurShader), vBlur = new THREE.ShaderMaterial(VerticalBlurShader);
+  hBlur.depthTest = vBlur.depthTest = false;
+  const blurPlane = new THREE.Mesh(geo);
+  group.add(blurPlane);
+  const blur = (amount) => {
+    blurPlane.material = hBlur; hBlur.uniforms.tDiffuse.value = rt.texture; hBlur.uniforms.h.value = amount / 256;
+    renderer.setRenderTarget(rtBlur); renderer.render(blurPlane, cam);
+    blurPlane.material = vBlur; vBlur.uniforms.tDiffuse.value = rtBlur.texture; vBlur.uniforms.v.value = amount / 256;
+    renderer.setRenderTarget(rt); renderer.render(blurPlane, cam);
+  };
+
+  plane.visible = false; blurPlane.visible = false;
+  hide.forEach((o) => (o.visible = false));
+  scene.updateMatrixWorld(true);
+  const clearAlpha = renderer.getClearAlpha();
+  renderer.setClearAlpha(0);
+  scene.overrideMaterial = depth;
+  renderer.setRenderTarget(rt); renderer.render(scene, cam);
+  scene.overrideMaterial = null;
+  blurPlane.visible = true;
+  blur(1.2); blur(0.5);
+  blurPlane.visible = false;
+  renderer.setRenderTarget(null);
+  renderer.setClearAlpha(clearAlpha);
+  hide.forEach((o) => (o.visible = true));
+  plane.visible = true;
+
+  group.remove(blurPlane, cam);
+  rtBlur.dispose(); hBlur.dispose(); vBlur.dispose(); depth.dispose();
+}
 
 export async function createCarScene({ canvas, host, reducedMotion, onReady }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -48,7 +145,8 @@ export async function createCarScene({ canvas, host, reducedMotion, onReady }) {
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = pmrem.fromScene(studioEnvironment(), 0.02).texture;
+  pmrem.dispose();
   scene.environmentIntensity = reducedMotion ? 1 : 0;
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -167,14 +265,15 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
 
   // Ombre douce sous la voiture
   const shadowTex = (() => {
-    const c = document.createElement("canvas"); c.width = 128; c.height = 256;
-    const g = c.getContext("2d"); const grd = g.createRadialGradient(64, 128, 10, 64, 128, 128);
-    grd.addColorStop(0, "rgba(0,0,0,0.85)"); grd.addColorStop(0.55, "rgba(0,0,0,0.5)"); grd.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = grd; g.fillRect(0, 0, 128, 256);
+    // dégradé rond étiré par le plan : il s'éteint avant les bords, sans contour visible
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d"); const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grd.addColorStop(0, "rgba(0,0,0,0.75)"); grd.addColorStop(0.45, "rgba(0,0,0,0.5)"); grd.addColorStop(0.8, "rgba(0,0,0,0.12)"); grd.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
     return new THREE.CanvasTexture(c);
   })();
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry((bb.max.x - bb.min.x) * 1.25, span * 1.12),
+    new THREE.PlaneGeometry((bb.max.x - bb.min.x) * 1.7, span * 1.3),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }),
   );
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.002; shadow.renderOrder = 0;
@@ -184,6 +283,18 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   turntable.add(car);
   turntable.rotation.y = -0.35;
   scene.add(turntable);
+
+  bakeContactShadow(renderer, scene, car, bb, [floor, shadow]);
+
+  // Un échantillon de points de la carrosserie, pour vérifier que la voiture tient dans la partie libre de l'écran
+  // (plus juste que les coins de sa boîte englobante, qui la grossissent dès qu'on la voit de biais)
+  const hull = [];
+  const total = meshes.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
+  const every = Math.max(1, Math.floor(total / 2500));
+  for (const m of meshes) {
+    const a = m.geometry.attributes.position;
+    for (let i = 0; i < a.count; i += every) hull.push(new THREE.Vector3(a.getX(i), a.getY(i), a.getZ(i)));
+  }
 
   // ---------- Pose de la teinte (haut de page) ----------
   let current = "mat", sweep = null;
@@ -208,7 +319,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   // p va de 0 (haut de page) à 4 (fin de l'esthétique). Chaque prestation occupe une unité :
   // la caméra rejoint sa pose sur la première moitié, l'effet se joue sur la suite.
   let pTarget = 0, p = 0, tour = null;
-  const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35 };
+  const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1 };
   const A = { color: new THREE.Color(), params: new THREE.Vector4() };
   const B = { color: new THREE.Color(), params: new THREE.Vector4() };
   const F = { color: new THREE.Color(), params: new THREE.Vector4() };
@@ -249,8 +360,9 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     look.dist = lerp(from.dist, to.dist, m);
     look.y = lerp(from.y, to.y, m);
     look.ty = lerp(from.ty, to.ty, m);
-    look.pan = wide ? lerp(from.pan, to.pan, m) : 0;
+    look.pan = lerp(fits[k - 1].pan, fits[k].pan, m);
     look.rot = from.rot + wrapAngle(to.rot - from.rot) * m;
+    look.zoom = lerp(fits[k - 1].zoom, fits[k].zoom, m);
     // effet de la prestation
     const e = smooth(clamp01((t - 0.3) / 0.55));
     if (k === 1) paint(A, B, e, 1.5, [0.85, 0.9, 1.0], 0.012);
@@ -295,22 +407,79 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   // Grand écran : la voiture à droite, le texte à gauche. Téléphone : la voiture dans le haut de l'écran.
   let wide = true;
   const base = { d: 11.12, y: 1.95, dir: new THREE.Vector2(7.4, -8.3).normalize() };
+  // Zone libre de l'écran (hors menu, texte et rail), en tangentes d'angle depuis l'axe de la caméra
+  const safe = { l: -1, r: 1, t: 1, b: -1 };
+  // Pour chaque cadrage (0 = haut de page, puis une prestation chacun) : le recul et le décalage latéral
+  // qui gardent la voiture entière dans la zone libre. Recalculés à chaque changement de taille.
+  const fits = POSES.map(() => ({ zoom: 1, pan: 0 }));
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     wide = w >= 960;
-    const shift = wide ? w * (w < 1280 ? 0.6 : 0.47) : 0;
+    // grand écran : la voiture centrée vers les trois quarts de la largeur, à droite du texte
+    const shift = wide ? w * 0.38 : 0;
     const lift = wide ? 0 : h * 0.34;
-    camera.aspect = (w + shift) / (h + lift);
+    const fullW = w + shift, fullH = h + lift;
+    camera.aspect = fullW / fullH;
     camera.fov = wide ? 28 : 34;
-    camera.setViewOffset(w + shift, h + lift, 0, lift, w, h);
+    camera.setViewOffset(fullW, fullH, 0, lift, w, h);
     camera.updateProjectionMatrix();
     // écran étroit : plus il est haut et fin, plus la caméra recule pour que la voiture tienne en largeur
     base.d = wide ? 11.12 : 9.9 * (1 + (1 - Math.min(w / h, 1)) * 1.05);
     base.y = wide ? 1.95 : 2.1;
     if (!tour) look.y = base.y;
+
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
+    const tx = (x) => ((x - fullW / 2) / (fullW / 2)) * tanH;
+    const ty = (y) => ((fullH / 2 - (y + lift)) / (fullH / 2)) * tanV;
+    // à gauche, la colonne de texte des prestations fait environ 540 px de large
+    if (wide) { safe.l = tx(Math.max(w * 0.42, 540)); safe.r = tx(w * 0.97); safe.t = ty(96); safe.b = ty(h - 84); }
+    else { safe.l = tx(w * 0.03); safe.r = tx(w * 0.97); safe.t = ty(76); safe.b = ty(h * 0.6); }
+    // haut de page : la voiture tourne, le recul doit convenir sous tous les angles
+    // (sans décalage : la voiture tourne autour de son centre)
+    // Sur téléphone, on tolère que le nez et l'arrière dépassent un peu au moment où elle passe de profil :
+    // sinon elle paraîtrait toute petite de trois quarts.
+    fits[0].zoom = 1; fits[0].pan = 0;
+    const { l, r } = safe;
+    if (!wide) { safe.l = tx(-w * 0.12); safe.r = tx(w * 1.12); }
+    for (let i = 0; i < 24; i++) fits[0].zoom = Math.max(fits[0].zoom, fit(1, base.y, 0.45, (i / 24) * Math.PI * 2, false).zoom);
+    safe.l = l; safe.r = r;
+    // prestations : la voiture est recentrée dans la zone libre, puis reculée si elle déborde encore
+    for (let k = 1; k < POSES.length; k++) { const s = POSES[k]; Object.assign(fits[k], fit(s.dist, s.y, s.ty, s.rot, true)); }
     wake();
+  }
+
+  // Étendue de la voiture à l'écran pour un cadrage donné, en tangentes d'angle depuis l'axe de la caméra
+  const fwd = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const ext = { l: 0, r: 0, t: 0, b: 0 };
+  function extent(d, y, ty, pan, rot) {
+    const px = base.dir.y * pan, pz = -base.dir.x * pan;
+    const cx = base.dir.x * d + px, cz = base.dir.y * d + pz;
+    fwd.set(px - cx, ty - y, pz - cz).normalize();
+    right.crossVectors(fwd, UP).normalize();
+    up.crossVectors(right, fwd);
+    const c = Math.cos(rot), s = Math.sin(rot);
+    ext.l = ext.b = Infinity; ext.r = ext.t = -Infinity;
+    for (const p of hull) {
+      v.set(p.x * c + p.z * s - cx, p.y - y, -p.x * s + p.z * c - cz);
+      const z = v.dot(fwd), x = v.dot(right) / z, yy = v.dot(up) / z;
+      ext.l = Math.min(ext.l, x); ext.r = Math.max(ext.r, x); ext.b = Math.min(ext.b, yy); ext.t = Math.max(ext.t, yy);
+    }
+    return ext;
+  }
+  // Débordement de la zone libre : 1 = la voiture touche le bord
+  const overflow = (e) => Math.max(e.r / safe.r, e.l / safe.l, e.t / safe.t, e.b / safe.b);
+  function fit(dist, y, ty, rot, center) {
+    const d0 = base.d * dist;
+    let d = d0, pan = 0;
+    for (let i = 0; i < 12; i++) {
+      // décaler la caméra vers la droite fait glisser la voiture vers la gauche de l'image
+      if (center) { const e = extent(d, y, ty, pan, rot); pan += ((e.l + e.r) / 2 - (safe.l + safe.r) / 2) * d; }
+      const o = overflow(extent(d, y, ty, pan, rot));
+      if (o <= 1.002) { if (!center || i > 2) break; } else d *= 1 + (o - 1) * 1.05;
+    }
+    return { zoom: d / d0, pan };
   }
   new ResizeObserver(resize).observe(host);
 
@@ -335,7 +504,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
       turntable.rotation.y = look.rot;
     } else {
       if (tour) leaveTour();
-      look.dist = 1; look.y = base.y; look.ty = 0.45; look.pan = 0;
+      look.dist = 1; look.y = base.y; look.ty = 0.45; look.pan = 0; look.zoom = fits[0].zoom;
       if (sweep) {
         const t = Math.min((now - sweep.t0) / sweep.dur, 1), k = easeInOut(t);
         U.uEdge.value = axisMin - span * 0.05 + (span * 1.1) * k;
@@ -361,7 +530,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     scene.environmentRotation.y = pointer * 0.45 + envTour;
     renderer.toneMappingExposure = 1.05 + exposureBoost;
 
-    const d = base.d * look.dist * (1 + dolly);
+    const d = base.d * look.dist * look.zoom * (1 + dolly);
     // décalage latéral : caméra et point visé glissent ensemble vers la droite de l'image
     const px = base.dir.y * look.pan, pz = -base.dir.x * look.pan;
     camera.position.set(base.dir.x * d + px, look.y, base.dir.y * d + pz);
