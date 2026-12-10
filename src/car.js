@@ -498,6 +498,52 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   axis = "z";
   const bb = new THREE.Box3().setFromObject(car);
   const axisMin = bb.min.z, axisMax = bb.max.z;
+
+  // ---------- Roues avant : détachées pour pouvoir braquer ----------
+  // Chaque pièce de roue (pneu, jante, disque, étrier…) est un seul maillage pour les quatre roues. Les
+  // triangles des deux roues avant en sont retirés et confiés à un maillage à part, qui partage les mêmes
+  // sommets et pivote autour de l'axe vertical de sa roue (mountFrontWheels).
+  const WHEEL_PARTS = ["Scene_-_Root.001", "sw222_main_alt_2.028", "amdb11_brake.001", "amdb11_misc_chrome.001", "amdb11_misc.001", "amdb11_caliper.001"];
+  const frontWheels = []; // { geometry, material, side } : side vaut -1 (gauche) ou 1 (droite)
+  const wheelAt = new THREE.Vector3(); // centre de la roue avant droite ; la gauche est en face
+  {
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    for (const m of meshes.filter((m) => WHEEL_PARTS.includes(m.material?.name) && m.geometry.index)) {
+      const at = m.geometry.attributes.position, index = m.geometry.index.array;
+      const keep = [], split = { [-1]: [], 1: [] };
+      for (let i = 0; i < index.length; i += 3) {
+        const x = at.getX(index[i]), front = at.getZ(index[i]) < 0;
+        (front ? split[x < 0 ? -1 : 1] : keep).push(index[i], index[i + 1], index[i + 2]);
+        // le pneu donne le centre de la roue
+        if (front && x > 0 && m.material.name === WHEEL_PARTS[0]) for (let j = 0; j < 3; j++) box.expandByPoint(v.fromBufferAttribute(at, index[i + j]));
+      }
+      for (const side of [-1, 1]) {
+        const geometry = new THREE.BufferGeometry();
+        for (const [name, attribute] of Object.entries(m.geometry.attributes)) geometry.setAttribute(name, attribute);
+        geometry.setIndex(new THREE.BufferAttribute(new index.constructor(split[side]), 1));
+        frontWheels.push({ geometry, material: m.material, side });
+      }
+      m.geometry.setIndex(new THREE.BufferAttribute(new index.constructor(keep), 1));
+    }
+    if (!box.isEmpty()) box.getCenter(wheelAt);
+  }
+  const steerPivots = [];
+  // pose les deux roues avant dans un groupe (la voiture, ou son reflet au sol), chacune sur son pivot
+  const mountFrontWheels = (parent, renderOrder = 0) => {
+    for (const side of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(wheelAt.x * side, wheelAt.y, wheelAt.z);
+      for (const w of frontWheels) {
+        if (w.side !== side) continue;
+        const mesh = new THREE.Mesh(w.geometry, w.material);
+        mesh.position.copy(pivot.position).negate();
+        mesh.renderOrder = renderOrder; mesh.frustumCulled = false; // la sphère englobante est celle des quatre roues
+        pivot.add(mesh);
+      }
+      parent.add(pivot); steerPivots.push(pivot);
+    }
+  };
+  mountFrontWheels(car);
   const span = axisMax - axisMin;
   U.uSoft.value = span * 0.008; U.uBand.value = span * 0.012;
   U.uEdge.value = axisMax + span;
@@ -688,6 +734,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     copy.renderOrder = -3;
     reflection.add(copy);
   }
+  mountFrontWheels(reflection, -3);
   reflection.scale.y = -1;
   const veil = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 18).rotateX(-Math.PI / 2),
@@ -789,11 +836,14 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
     G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringLevel.fill(1); studioDim = 0;
     look.f = 0; lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
-    topTour = 1;
+    topTour = 1; steer = 0;
     throwStones(0);
     idleSince = performance.now();
   }
   let envTour = 0, exposureBoost = 0;
+  // braquage des roues avant, de 0 (droites) à 1 : à la toute fin, elles se tournent pour montrer leurs jantes
+  const STEER = 0.45;
+  let steer = 0, steerNow = 0;
   let topTour = 1; // covering partiel pendant le parcours : part du toit noir déjà posée (il suit la teinte)
   const ringLevel = RINGS.map(() => 1); // allumage de chaque anneau (ils s'éteignent pendant la finale)
   let studioDim = 0; // pénombre du studio : 0 plein éclairage, 1 la voiture n'est presque plus éclairée que par ses feux
@@ -816,7 +866,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     const e = smooth(clamp01((t - 0.3) / 0.55));
     ringLevel.fill(1); studioDim = 0; look.f = 0;
     lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
-    topTour = 1;
+    topTour = 1; steer = 0;
     if (k === 1) {
       // covering : le film essayé en haut de page se retire par où il était venu, la voiture retrouve sa
       // peinture d'origine ; puis la teinte choisie se pose pour de bon. Le retrait attend un peu : sur
@@ -846,6 +896,8 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       lamps.flash = Math.exp(-Math.pow((t - 0.485) / 0.022, 2));
       // recul : les anneaux s'éteignent l'un après l'autre
       ringLevel.forEach((_, i) => { ringLevel[i] = 1 - smooth(clamp01((b - 0.06 - i * 0.13) / 0.16)); });
+      // et pour finir, les roues avant se braquent
+      steer = smooth(clamp01((t - 0.78) / 0.18));
     }
     else {
       // esthétique : pendant que la caméra se place, la peinture se ternit sous un voile de poussière ;
@@ -1042,6 +1094,8 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
         else if (!reducedMotion && now - idleSince > 1200) { turntable.rotation.y += dt * 0.12; moving = true; }
       } else moving = true;
     }
+
+    if (steerNow !== steer) { steerNow = steer; for (const pivot of steerPivots) pivot.rotation.y = STEER * steer; }
 
     if (topK !== (top ? 1 : 0)) {
       topK = reducedMotion ? (top ? 1 : 0) : clamp01(topK + (top ? dt : -dt) / 1.2);
