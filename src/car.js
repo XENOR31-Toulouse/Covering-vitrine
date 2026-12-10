@@ -743,8 +743,9 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1, f: 0 };
   const closeCam = new THREE.Vector3(), closeTarget = new THREE.Vector3();
   let closeDist = 1.7; // recul de la caméra devant le phare, réglé selon l'écran dans resize()
+  // O : la voiture telle qu'elle arrive à l'atelier ; A : la teinte choisie en haut de page ; F : la même sous le film de protection
+  const O = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
   const A = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
-  const B = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
   const F = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
   const D = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() }; // la même, sous un voile terne
   const paint = (from, to, e, glow, glowColor, band) => {
@@ -757,11 +758,15 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   };
   const setState = (s, color, finish) => { s.color.copy(colorOf(color)); s.params.copy(paramsOf(finish)); s.fx.copy(fxOf(finish)); };
   function tourStates() {
-    // la teinte du haut de page devient la teinte « avant » ; le covering pose une teinte franche, d'une autre couleur
+    // la voiture arrive dans sa peinture d'origine, un blanc brillant, et le covering pose la teinte choisie en
+    // haut de page. Si c'est justement un blanc qui a été choisi, elle part d'un anthracite : il faut que ça se voie.
     setState(A, current.color, current.finish);
-    if (current.color === "bleu") setState(B, "rouge", "brillant"); else setState(B, "bleu", "metallise");
-    // film de protection : même teinte, vernis plus profond et plus net
-    F.color.copy(B.color); F.params.set(B.params.x * 0.45, B.params.y, 1, 0.01); F.fx.copy(B.fx);
+    setState(O, current.color === "blanc" ? "anthracite" : "blanc", "brillant");
+    // film de protection : même teinte, même finition. Plus elle est vernie, plus le vernis gagne en profondeur
+    // et en netteté ; un mat reste mat.
+    const gloss = A.params.z;
+    F.color.copy(A.color); F.fx.copy(A.fx);
+    F.params.set(A.params.x * (1 - 0.55 * gloss), A.params.y, A.params.z, lerp(A.params.w, 0.01, gloss));
   }
   function enterTour() {
     if (sweep) settle();
@@ -777,10 +782,12 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
     G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringLevel.fill(1); studioDim = 0;
     look.f = 0; lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
+    topTour = 1;
     throwStones(0);
     idleSince = performance.now();
   }
   let envTour = 0, exposureBoost = 0;
+  let topTour = 1; // covering partiel pendant le parcours : part du toit noir déjà posée (il suit la teinte)
   const ringLevel = RINGS.map(() => 1); // allumage de chaque anneau (ils s'éteignent pendant la finale)
   let studioDim = 0; // pénombre du studio : 0 plein éclairage, 1 la voiture n'est presque plus éclairée que par ses feux
   function applyTour(q) {
@@ -802,10 +809,18 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     const e = smooth(clamp01((t - 0.3) / 0.55));
     ringLevel.fill(1); studioDim = 0; look.f = 0;
     lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
-    if (k === 1) paint(A, B, e, 1.5, [0.85, 0.9, 1.0], 0.012);
+    topTour = 1;
+    if (k === 1) {
+      // covering : le film essayé en haut de page se retire par où il était venu, la voiture retrouve sa
+      // peinture d'origine ; puis la teinte choisie se pose pour de bon. Le retrait attend un peu : sur
+      // téléphone, on fait défiler le haut de page pour atteindre les finitions, la teinte ne doit pas partir tout de suite
+      const off = smooth(clamp01((t - 0.2) / 0.2)), on = smooth(clamp01((t - 0.44) / 0.44));
+      if (off < 1) paint(O, A, 1 - off, 0.5, [1, 1, 1], 0.012); else paint(O, A, on, 1.5, [0.85, 0.9, 1.0], 0.012);
+      topTour = off < 1 ? 1 - off : on;
+    }
     else if (k === 2) {
       // film de protection : le film se pose, puis les gravillons viennent s'y casser les dents
-      paint(B, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
+      paint(A, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
     }
     else if (k === 3) paint(F, F, 1, 0, [1, 1, 1], 0.012);
     else if (k === STEPS) {
@@ -1005,8 +1020,9 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       if (!tour) enterTour();
       applyTour(p);
       turntable.rotation.y = look.rot;
+      if (topK === 1) U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * topTour;
     } else {
-      if (tour) leaveTour();
+      if (tour) { leaveTour(); U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * easeInOut(topK); }
       look.dist = 1; look.y = base.y; look.ty = fits[0].ty; look.pan = 0; look.zoom = fits[0].zoom;
       if (sweep) {
         const t = Math.min((now - sweep.t0) / sweep.dur, 1), k = easeInOut(t);
