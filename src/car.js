@@ -54,7 +54,11 @@ const POSES = [
   { dist: 0.62, y: 0.75, ty: 0.4, rot: -0.45 }, // film de protection : au ras de la face avant
   { dist: 0.74, y: 2.0, ty: 0.6, rot: 1.9 }, // vitres teintées : trois quarts arrière, en surplomb, sur la lunette et les vitres arrière
   { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
-  { dist: 1.02, y: 1.15, ty: 0.4, rot: -0.7 }, // finale : la voiture se tourne vers nous, plan large un peu bas, comme une photo de catalogue
+  // finale : la voiture se tourne vers nous, plan large un peu bas, comme une photo de catalogue. La caméra
+  // passe d'abord par un gros plan sur le phare (voir applyTour). rot : l'angle du gros plan, la voiture
+  // tournée de façon à ne laisser que le vide du studio derrière le texte ; fitRot : l'angle où elle
+  // s'arrête, de trois quarts, celui qui sert à la cadrer
+  { dist: 1.02, y: 1.15, ty: 0.4, rot: -0.95, fitRot: -0.2 },
 ];
 const STEPS = POSES.length - 1; // prestations, puis la finale
 
@@ -383,7 +387,10 @@ look = mix(look, vec4(0.66, look.y * 0.35, 0.08, 0.6), dust);`)
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = look.y;")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 // métallisé : chaque paillette renvoie la lumière dans sa propre direction, sous le vernis qui reste lisse
-normal = normalize(normal + (hash33(floor(vPos * FLAKE)) - 0.5) * 0.07 * fx.z * (1.0 - smoothstep(0.7, 1.8, length(fwidth(vPos)) * FLAKE)));`)
+// (de près, elles se divisent pour rester fines, d'environ deux pixels, au lieu de grossir en plaques)
+float flakePx = length(fwidth(vPos)) * FLAKE, flakeLod = max(0.0, -log2(max(flakePx, 1e-4)) - 1.0);
+vec3 flakeAt = vPos * FLAKE * exp2(floor(flakeLod));
+normal = normalize(normal + (mix(hash33(floor(flakeAt)), hash33(floor(flakeAt * 2.0)), fract(flakeLod)) - 0.5) * 0.07 * fx.z * (1.0 - smoothstep(0.7, 1.8, flakePx)));`)
       .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
 material.clearcoat = look.z;
@@ -517,6 +524,87 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
 
   bakeContactShadow(renderer, scene, car, bb, [floor, shadow]);
 
+  // ---------- Phares et feux : éteints, ils ne s'allument que pour la finale ----------
+  // Le modèle a ses optiques en pièces séparées : feux de jour, lentilles et réflecteurs des phares, feux arrière.
+  const part = (name) => meshes.find((m) => m.material?.name === name);
+  // centre de la moitié droite d'une pièce (les deux côtés ne font qu'une pièce dans le modèle)
+  const sideCentre = (mesh, fallback) => {
+    if (!mesh) return fallback;
+    const a = mesh.geometry.attributes.position, c = new THREE.Vector3();
+    let n = 0;
+    for (let i = 0; i < a.count; i++) if (a.getX(i) > 0) { c.x += a.getX(i); c.y += a.getY(i); c.z += a.getZ(i); n++; }
+    return n ? c.divideScalar(n) : fallback;
+  };
+  const lampAt = sideCentre(part("sw222_headlight"), new THREE.Vector3(0.58, 0.62, -1.94));
+  const tailAt = sideCentre(part("sw222_taillight"), new THREE.Vector3(0.55, 0.75, 2.0));
+  const L = {
+    drl: part("sw222_runninglight")?.material, lens: part("sw222_headlight")?.material, bowl: part("sw222_amg_texture12")?.material,
+    rear: part("sw222_vehiclelights")?.material, rearBar: part("sw222_taillight")?.material, rearGlass: part("glass.004")?.material,
+  };
+  const lampOff = { lens: L.lens?.opacity ?? 1, rear: L.rear?.emissiveIntensity ?? 1, rearGlass: L.rearGlass?.opacity ?? 1 };
+  // halo autour de chaque optique : un disque de lumière qui regarde toujours la caméra
+  const glowTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"); const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, "rgba(255,255,255,1)"); grd.addColorStop(0.1, "rgba(255,255,255,0.6)"); grd.addColorStop(0.35, "rgba(255,255,255,0.13)"); grd.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const glow = (at, forward, color) => [1, -1].map((side) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 }));
+    sp.position.set(at.x * side, at.y, at.z + forward); sp.renderOrder = 6; sp.visible = false;
+    car.add(sp);
+    return sp;
+  });
+  const frontGlow = glow(lampAt, -0.1, 0xdfeaff), frontStreak = glow(lampAt, -0.1, 0xcfe0ff), rearGlow = glow(tailAt, 0.12, 0xff1a12);
+  // faisceau des phares sur le sol, devant la voiture : deux nappes qui s'élargissent et s'estompent
+  const beam = (() => {
+    const W = 5, D = 7, c = document.createElement("canvas"); c.width = 128; c.height = 256;
+    const g = c.getContext("2d"), img = g.createImageData(c.width, c.height);
+    for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) {
+      const x = (i / (c.width - 1) - 0.5) * W, d = (1 - j / (c.height - 1)) * D; // d : distance devant le pare-chocs
+      const spread = 0.3 + 0.24 * d;
+      let v = 0;
+      for (const side of [1, -1]) v += Math.exp(-Math.pow((x - lampAt.x * side) / spread, 2)) / Math.pow(spread / 0.3, 0.55);
+      v *= smooth(clamp01(d / 0.5)) * Math.exp(-d / 2.8) * (1 - smooth(clamp01((d - 4.5) / 2.5)));
+      const o = (j * c.width + i) * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = 255; img.data[o + 3] = Math.min(255, v * 255);
+    }
+    g.putImageData(img, 0, 0);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2).translate(0, 0.004, axisMin - D / 2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0xdbe6ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }),
+    );
+    m.visible = false;
+    car.add(m);
+    return m;
+  })();
+  // drl : feux de jour, beam : phares, tail : feux arrière (0 éteint, 1 allumé), flash : l'éclat de l'allumage
+  const lamps = { drl: 0, beam: 0, tail: 0, flash: 0, lit: false };
+  const toCamera = new THREE.Vector3();
+  function aimLamps() {
+    const { drl, beam: b, tail, flash } = lamps;
+    const lit = drl > 0 || b > 0 || tail > 0;
+    if (!lit && !lamps.lit) return;
+    lamps.lit = lit;
+    L.drl?.emissive.setRGB(0.8, 0.92, 1).multiplyScalar(drl * 3);
+    L.bowl?.emissive.setRGB(1, 0.97, 0.9).multiplyScalar(b * 1.1);
+    if (L.lens) { L.lens.emissive.setRGB(1, 1, 1).multiplyScalar(b * 5); L.lens.opacity = lerp(lampOff.lens, 0.95, b); }
+    if (L.rear) L.rear.emissiveIntensity = lampOff.rear * (1 + 2.5 * tail);
+    L.rearBar?.emissive.setRGB(1, 0.04, 0.03).multiplyScalar(tail * 1.6);
+    if (L.rearGlass) { L.rearGlass.emissive.setRGB(0.5, 0, 0).multiplyScalar(tail); L.rearGlass.opacity = lerp(lampOff.rearGlass, 0.6, tail); }
+    // les halos ne se voient que du côté que l'optique regarde ; de près, ils se font plus discrets
+    const r = turntable.rotation.y;
+    toCamera.set(camera.position.x, 0, camera.position.z).normalize();
+    const facing = -Math.sin(r) * toCamera.x - Math.cos(r) * toCamera.z; // 1 : l'avant de la voiture regarde la caméra
+    const front = b * smooth(clamp01((facing + 0.1) / 0.5)), back = tail * smooth(clamp01((-facing + 0.1) / 0.5));
+    const near = 1 - 0.5 * look.f;
+    for (const sp of frontGlow) { sp.visible = front > 0.003; sp.material.opacity = Math.min(1, front * (0.8 + flash)); sp.scale.setScalar((0.85 + 0.7 * flash) * near); }
+    for (const sp of frontStreak) { sp.visible = front > 0.003; sp.material.opacity = front * 0.55; sp.scale.set((2.6 + 1.4 * flash) * (1 - 0.85 * look.f), 0.09 * near, 1); }
+    for (const sp of rearGlow) { sp.visible = back > 0.003; sp.material.opacity = back * 0.5; sp.scale.setScalar(0.6); }
+    beam.visible = b > 0.003; beam.material.opacity = b * 0.6;
+  }
+
   // Film de protection : des gravillons arrivent de la route, touchent la face avant et rebondissent.
   // Les points d'impact sont cherchés sur la carrosserie peinte, en visant depuis l'avant de la voiture.
   const stones = (() => {
@@ -648,9 +736,13 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   // ---------- Parcours des prestations, piloté par le défilement ----------
   // p va de 0 (haut de page) à 5 (fin de la finale). Chaque étape occupe une unité :
   // la caméra rejoint sa pose sur la première moitié, l'effet se joue sur la suite.
-  // Après les quatre prestations, la finale : la voiture terminée, présentée sous les flashs du studio.
+  // Après les quatre prestations, la finale : la caméra vient sur un phare, il s'allume, puis elle recule sur
+  // la voiture entière, feux allumés, pendant que les anneaux du studio s'éteignent.
   let pTarget = 0, p = 0, tour = null;
-  const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1 };
+  // f : part du gros plan sur le phare (0 : cadrage habituel, 1 : caméra en closeCam, qui vise closeTarget)
+  const look = { dist: 1, y: 0, ty: 0.45, pan: 0, rot: -0.35, zoom: 1, f: 0 };
+  const closeCam = new THREE.Vector3(), closeTarget = new THREE.Vector3();
+  let closeDist = 1.7; // recul de la caméra devant le phare, réglé selon l'écran dans resize()
   const A = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
   const B = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
   const F = { color: new THREE.Color(), params: new THREE.Vector4(), fx: new THREE.Vector4() };
@@ -683,17 +775,21 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     U.uFrom.value.copy(A.params); U.uTo.value.copy(A.params);
     U.uFromFx.value.copy(A.fx); U.uToFx.value.copy(A.fx);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
-    G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringBoost.fill(0);
+    G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringLevel.fill(1); studioDim = 0;
+    look.f = 0; lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
     throwStones(0);
     idleSince = performance.now();
   }
   let envTour = 0, exposureBoost = 0;
-  const ringBoost = RINGS.map(() => 0); // surcroît de lumière de chaque anneau (flashs de la finale)
+  const ringLevel = RINGS.map(() => 1); // allumage de chaque anneau (ils s'éteignent pendant la finale)
+  let studioDim = 0; // pénombre du studio : 0 plein éclairage, 1 la voiture n'est presque plus éclairée que par ses feux
   function applyTour(q) {
     const k = Math.min(STEPS, Math.max(1, Math.ceil(q)));
     const t = clamp01(q - (k - 1));
+    // finale : a l'approche du phare (pendant que le texte monte), b le recul (pendant qu'il est ancré)
+    const a = k === STEPS ? easeInOut(clamp01(t / 0.36)) : 0, b = k === STEPS ? easeInOut(clamp01((t - 0.56) / 0.4)) : 0;
     // caméra : de la pose précédente à celle de la prestation
-    const m = easeInOut(clamp01(t / 0.5));
+    const m = k === STEPS ? a : easeInOut(clamp01(t / 0.5));
     const from = k === 1 ? { dist: 1, y: base.y, ty: fits[0].ty, pan: 0, rot: tour.rot } : POSES[k - 1];
     const to = POSES[k];
     look.dist = lerp(from.dist, to.dist, m);
@@ -704,22 +800,30 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     look.zoom = lerp(fits[k - 1].zoom, fits[k].zoom, m);
     // effet de la prestation
     const e = smooth(clamp01((t - 0.3) / 0.55));
-    ringBoost.fill(0);
+    ringLevel.fill(1); studioDim = 0; look.f = 0;
+    lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
     if (k === 1) paint(A, B, e, 1.5, [0.85, 0.9, 1.0], 0.012);
     else if (k === 2) {
       // film de protection : le film se pose, puis les gravillons viennent s'y casser les dents
       paint(B, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
     }
     else if (k === 3) paint(F, F, 1, 0, [1, 1, 1], 0.012);
-    else if (k === 5) {
-      // finale : la voiture continue de tourner doucement sur elle-même, un dernier trait de lumière court
-      // sur toute la carrosserie sans rien changer, et les anneaux s'illuminent l'un après l'autre,
-      // comme les flashs d'une séance photo
-      // (tout se joue pendant que le texte est arrêté à l'écran, sur la seconde moitié de l'étape)
-      const f = smooth(clamp01((t - 0.52) / 0.44));
-      look.rot += smooth(clamp01((t - 0.4) / 0.6)) * 0.55;
-      paint(F, F, f, 1.3, [1, 0.96, 0.88], 0.008);
-      ringBoost.forEach((_, i) => { ringBoost[i] = 2.2 * smooth(clamp01(1 - Math.abs(f - (0.1 + i * 0.15)) / 0.12)); });
+    else if (k === STEPS) {
+      paint(F, F, 1, 0, [1, 1, 1], 0.012);
+      // gros plan : la caméra se pose devant le phare le plus proche d'elle, le studio s'assombrit
+      look.rot += wrapAngle(to.fitRot - to.rot) * b; // au recul, la voiture finit de se tourner, de trois quarts
+      look.f = a * (1 - b);
+      const c = Math.cos(look.rot), sn = Math.sin(look.rot), lx = lampAt.x * 0.82, lz = lampAt.z;
+      closeTarget.set(lx * c + lz * sn, lampAt.y + 0.02, -lx * sn + lz * c);
+      closeCam.set(closeTarget.x + base.dir.x * closeDist, lampAt.y + 0.13 * closeDist, closeTarget.z + base.dir.y * closeDist);
+      studioDim = a;
+      // allumage : les feux de jour hésitent puis tiennent, les phares suivent avec un éclat, les feux arrière aussi
+      const x = clamp01((t - 0.37) / 0.07);
+      lamps.drl = x <= 0 ? 0 : x < 0.15 ? 0.8 : x < 0.35 ? 0.1 : x < 0.5 ? 0.9 : x < 0.62 ? 0.4 : 0.7 + 0.3 * x;
+      lamps.beam = lamps.tail = smooth(clamp01((t - 0.455) / 0.05));
+      lamps.flash = Math.exp(-Math.pow((t - 0.485) / 0.022, 2));
+      // recul : les anneaux s'éteignent l'un après l'autre
+      ringLevel.forEach((_, i) => { ringLevel[i] = 1 - smooth(clamp01((b - 0.06 - i * 0.13) / 0.16)); });
     }
     else {
       // esthétique : pendant que la caméra se place, la peinture se ternit sous un voile de poussière ;
@@ -731,8 +835,8 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     G.uTint.value = k < 3 ? 0 : k === 3 ? e : 1;
     // esthétique : les lumières du studio tournent autour de la voiture, et continuent leur course pendant la finale
     envTour = k === 4 ? e * Math.PI * 1.2 : k === 5 ? Math.PI * (1.2 + 0.5 * e) : 0;
-    // finale : chaque flash éclaire un instant tout le studio
-    exposureBoost = k === 4 ? Math.sin(Math.PI * e) * 0.2 : k === 5 ? Math.max(...ringBoost) * 0.06 : 0;
+    // finale : l'allumage des phares éblouit un instant
+    exposureBoost = k === 4 ? Math.sin(Math.PI * e) * 0.2 : k === 5 ? lamps.flash * 0.18 : 0;
   }
   function scrub(value) {
     pTarget = Math.min(STEPS, Math.max(0, value));
@@ -795,6 +899,9 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     if (!tour) look.y = base.y;
 
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
+    // gros plan de la finale : assez près pour que le phare remplisse l'image, assez loin pour qu'un écran
+    // étroit montre encore un bon mètre de face avant
+    closeDist = Math.min(4.5, Math.max(1.7, (1.15 * fullH) / (2 * tanV * w)));
     const tx = (x) => ((x - fullW / 2) / (fullW / 2)) * tanH;
     const ty = (y) => ((fullH / 2 - (y + lift)) / (fullH / 2)) * tanV;
     if (wide) { safe.l = tx(left); safe.r = tx(w * 0.97); safe.t = ty(96); safe.b = ty(h - 84); }
@@ -840,7 +947,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     // plus fin ; jamais plus de 220 par mètre (4,5 mm), la taille d'un vrai tissage vu de près
     U.uWeave.value = Math.min(220, Math.max(40, (fullH * renderer.getPixelRatio()) / (2 * base.d * hero.zoom * tanV * WEAVE_PX)));
     // prestations : la voiture est recentrée dans la zone libre, puis reculée si elle déborde encore
-    for (let k = 1; k < POSES.length; k++) { const s = POSES[k]; Object.assign(fits[k], fit(s.dist, s.y, s.ty, s.rot, true)); }
+    for (let k = 1; k < POSES.length; k++) { const s = POSES[k]; Object.assign(fits[k], fit(s.dist, s.y, s.ty, s.fitRot ?? s.rot, true)); }
     wake();
   }
 
@@ -931,7 +1038,10 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       });
       dolly = (1 - k) * 0.22;
       if (t < 1) moving = true; else intro = null;
-    } else rings.forEach((_, i) => lightRing(i, 1 + ringBoost[i])); // flashs de la finale
+    } else {
+      rings.forEach((_, i) => lightRing(i, ringLevel[i]));
+      scene.environmentIntensity = 1 - 0.45 * studioDim; floorMat.opacity = 1 - 0.5 * studioDim;
+    }
 
     if (Math.abs(pointerTarget - pointer) > 0.001) { pointer += (pointerTarget - pointer) * (1 - Math.exp(-dt * 3)); moving = true; }
     scene.environmentRotation.y = pointer * 0.45 + envTour;
@@ -942,8 +1052,10 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     const px = base.dir.y * look.pan, pz = -base.dir.x * look.pan;
     camera.position.set(base.dir.x * d + px, look.y, base.dir.y * d + pz);
     target.set(px, look.ty, pz);
+    if (look.f > 0) { camera.position.lerp(closeCam, look.f); target.lerp(closeTarget, look.f); }
     camera.lookAt(target);
     aimRings();
+    aimLamps();
 
     renderer.render(scene, camera);
     if (moving && visible && !document.hidden) requestAnimationFrame(frame); else running = false;
