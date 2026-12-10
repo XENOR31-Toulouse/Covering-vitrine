@@ -8,21 +8,24 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { HorizontalBlurShader } from "three/examples/jsm/shaders/HorizontalBlurShader.js";
 import { VerticalBlurShader } from "three/examples/jsm/shaders/VerticalBlurShader.js";
 
+// La teinte se choisit en deux temps : une couleur (jetons --c-* de tokens.css) et une finition.
 // Rendu de chaque finition : rugosité, métal, vernis (clearcoat) et rugosité du vernis.
 // lift : part des reflets dont les zones sombres sont éclaircies. Le chrome est un miroir : dans un
 // studio sombre il ne renverrait presque que du noir, alors ses ombres sont relevées pour qu'il reste argenté.
 // weave : trame tissée du carbone. flake : paillettes du métallisé, qui accrochent la lumière sous le vernis.
 export const FINISHES = {
-  brillant: { token: "--f-brillant", rough: 0.16, metal: 0.1, cc: 1, ccr: 0.03 },
-  mat: { token: "--f-mat", rough: 0.78, metal: 0.05, cc: 0, ccr: 0.6 },
-  satine: { token: "--f-satine", rough: 0.42, metal: 0.4, cc: 0.35, ccr: 0.3 },
-  metallise: { token: "--f-metallise", rough: 0.26, metal: 0.85, cc: 1, ccr: 0.04, flake: 1 },
-  chrome: { token: "--f-chrome", rough: 0.03, metal: 1, cc: 0.4, ccr: 0.02, lift: 1 },
-  carbone: { token: "--f-carbone", rough: 0.32, metal: 0.5, cc: 1, ccr: 0.04, weave: 1 },
+  brillant: { rough: 0.16, metal: 0.1, cc: 1, ccr: 0.03 },
+  mat: { rough: 0.78, metal: 0.05, cc: 0, ccr: 0.6 },
+  satine: { rough: 0.45, metal: 0.15, cc: 0.35, ccr: 0.3 },
+  metallise: { rough: 0.26, metal: 0.85, cc: 1, ccr: 0.04, flake: 1 },
+  chrome: { rough: 0.03, metal: 1, cc: 0.4, ccr: 0.02, lift: 1 },
+  carbone: { rough: 0.32, metal: 0.5, cc: 1, ccr: 0.04, weave: 1 },
 };
+export const COLORS = ["rouge", "orange", "vert", "bleu", "blanc", "gris", "anthracite", "noir"];
 
 const css = getComputedStyle(document.documentElement);
-const colorOf = (name) => new THREE.Color(css.getPropertyValue(FINISHES[name].token).trim()).convertSRGBToLinear();
+// (THREE.Color convertit déjà la couleur CSS vers l'espace de travail linéaire)
+const colorOf = (name) => new THREE.Color(css.getPropertyValue(`--c-${name}`).trim());
 const paramsOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.rough, f.metal, f.cc, f.ccr); };
 // Effets propres à la finition : reflets relevés, trame, paillettes. Le dernier (voile de poussière) sert au parcours.
 const fxOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.lift ?? 0, f.weave ?? 0, f.flake ?? 0, 0); };
@@ -201,11 +204,15 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
   // Carrosserie : MeshPhysicalMaterial dont la couleur et le rendu passent d'une finition à l'autre
   // le long de la voiture, avec une ligne de lumière là où le film se pose.
   const U = {
-    uFromColor: { value: colorOf("mat") }, uToColor: { value: colorOf("mat") },
+    uFromColor: { value: colorOf("anthracite") }, uToColor: { value: colorOf("anthracite") },
     uFrom: { value: paramsOf("mat") }, uTo: { value: paramsOf("mat") },
     uFromFx: { value: fxOf("mat") }, uToFx: { value: fxOf("mat") },
     uEdge: { value: 10 }, uSoft: { value: 0.04 }, uBand: { value: 0.06 }, uGlow: { value: 0 },
     uGlowColor: { value: new THREE.Color(0.85, 0.9, 1.0) }, uPattern: { value: 0 },
+    // lumière de remplissage : le studio n'éclaire que par ses reflets, ce qui laisserait les teintes trop
+    // sombres. La lumière diffuse reçue par la carrosserie est multipliée pour que sa couleur soit celle
+    // de sa pastille (réglé en mat : la pastille tombe entre l'aile avant et le capot, le flanc est un peu plus sombre).
+    uFill: { value: 2.5 },
     // covering partiel. uTop : bord du film noir le long de la voiture, ligne de caisse (le pavillon est
     // au-dessus), demi-largeur de la caisse (au-delà, ce sont les rétroviseurs), bas des rétroviseurs.
     // uTopZ : le pavillon va du pied du pare-brise (x) au pied de la lunette (z) ; à partir de y, la ligne
@@ -226,7 +233,7 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
 varying float vAxis; varying vec3 vPos; varying vec3 vObjN;
 uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo; uniform vec4 uFromFx; uniform vec4 uToFx;
 uniform float uEdge; uniform float uSoft; uniform float uBand; uniform float uGlow; uniform vec3 uGlowColor; uniform float uPattern;
-uniform vec4 uTop; uniform vec4 uTopZ;
+uniform vec4 uTop; uniform vec4 uTopZ; uniform float uFill;
 uniform vec4 uHit[${STONES}];
 #define LIFT_GAMMA 0.72
 #define LIFT_GAIN 1.3
@@ -261,6 +268,7 @@ fx.xyz *= 1.0 - top;
 vec3 tri = pow(abs(normalize(vObjN)), vec3(4.0)); tri /= tri.x + tri.y + tri.z;
 vec2 tw = twill(vPos.zy * WEAVE) * tri.x + twill(vPos.xz * WEAVE) * tri.y + twill(vPos.xy * WEAVE) * tri.z;
 float weave = fx.y * (1.0 - smoothstep(0.45, 1.0, length(fwidth(vPos)) * WEAVE));
+diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.016)), fx.y); // même en noir, la trame reste lisible
 diffuseColor.rgb *= mix(1.0, mix(0.35, 3.4, tw.x) * (0.45 + 0.55 * tw.y), weave);
 look.x = mix(look.x, mix(0.5, 0.2, tw.x), weave);
 // voile de poussière : la teinte grisaille par plaques, le vernis ne reflète plus
@@ -278,6 +286,7 @@ material.clearcoat = look.z;
 material.clearcoatRoughness = clamp(look.w, 0.0, 1.0);
 #endif`)
       .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+iblIrradiance *= uFill;
 radiance = mix(radiance, pow(max(radiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_GAIN, fx.x);
 #ifdef USE_CLEARCOAT
 clearcoatRadiance = mix(clearcoatRadiance, pow(max(clearcoatRadiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_GAIN, fx.x);
@@ -489,16 +498,19 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   }
 
   // ---------- Pose de la teinte (haut de page) ----------
-  let current = "mat", sweep = null;
+  let current = { color: "anthracite", finish: "mat" }, sweep = null;
   const settle = () => {
     U.uFromColor.value.copy(U.uToColor.value); U.uFrom.value.copy(U.uTo.value); U.uFromFx.value.copy(U.uToFx.value);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0; U.uPattern.value = 0; sweep = null;
   };
-  function setFinish(name, { instant = false } = {}) {
-    if (!FINISHES[name] || name === current || tour) return;
+  function setLook({ color = current.color, finish = current.finish } = {}, { instant = false } = {}) {
+    if (!FINISHES[finish] || !COLORS.includes(color)) return;
+    if (color === current.color && finish === current.finish) return;
+    current = { color, finish };
+    // pendant le parcours, c'est la teinte de départ qui change
+    if (tour) { tourStates(); wake(); return; }
     if (sweep) settle();
-    current = name;
-    U.uToColor.value = colorOf(name); U.uTo.value = paramsOf(name); U.uToFx.value = fxOf(name);
+    U.uToColor.value = colorOf(color); U.uTo.value = paramsOf(finish); U.uToFx.value = fxOf(finish);
     if (instant || reducedMotion) { settle(); wake(); return; }
     // tant que le bord n'est pas passé, l'ancienne teinte reste visible derrière
     U.uEdge.value = axisMin - span * 0.05;
@@ -529,15 +541,18 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     U.uGlow.value = e > 0 && e < 1 ? Math.sin(Math.PI * e) * glow : 0;
     U.uGlowColor.value.setRGB(...glowColor); U.uBand.value = span * band; U.uPattern.value = 0;
   };
+  const setState = (s, color, finish) => { s.color.copy(colorOf(color)); s.params.copy(paramsOf(finish)); s.fx.copy(fxOf(finish)); };
+  function tourStates() {
+    // la teinte du haut de page devient la teinte « avant » ; le covering pose une teinte franche, d'une autre couleur
+    setState(A, current.color, current.finish);
+    if (current.color === "bleu") setState(B, "rouge", "brillant"); else setState(B, "bleu", "metallise");
+    // film de protection : même teinte, vernis plus profond et plus net
+    F.color.copy(B.color); F.params.set(B.params.x * 0.45, B.params.y, 1, 0.01); F.fx.copy(B.fx);
+  }
   function enterTour() {
     if (sweep) settle();
     dragging = false; velocity = 0;
-    // la teinte du haut de page devient la teinte « avant » ; le covering pose une teinte franche
-    const to = current === "metallise" ? "brillant" : "metallise";
-    A.color.copy(colorOf(current)); A.params.copy(paramsOf(current)); A.fx.copy(fxOf(current));
-    B.color.copy(colorOf(to)); B.params.copy(paramsOf(to)); B.fx.copy(fxOf(to)); F.fx.copy(B.fx);
-    // film de protection : même teinte, vernis plus profond et plus net
-    F.color.copy(B.color); F.params.set(B.params.x * 0.45, B.params.y, 1, 0.01);
+    tourStates();
     tour = { rot: wrapAngle(turntable.rotation.y) };
   }
   function leaveTour() {
@@ -627,9 +642,13 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     renderer.setSize(w, h, false);
     wide = w >= 960;
     reflection.visible = veil.visible = wide;
-    // grand écran : la voiture centrée vers les trois quarts de la largeur, à droite du texte
-    const shift = wide ? w * 0.38 : 0;
-    const lift = wide ? 0 : h * 0.34;
+    // grand écran : le texte occupe la gauche (au moins 540 px pour la colonne des prestations, 500 px pour
+    // celle du haut de page), la voiture est centrée dans ce qui reste à droite. Sur un écran moyen, elle
+    // n'est donc plus serrée contre le texte.
+    const left = Math.max(w * 0.42, 540), leftHero = Math.max(w * 0.42, 500);
+    const shift = wide ? leftHero - w * 0.03 : 0;
+    // téléphone : la voiture dans la moitié haute, le texte défile en dessous (voir styles.css)
+    const lift = wide ? 0 : h * 0.42;
     const fullW = w + shift, fullH = h + lift;
     camera.aspect = fullW / fullH;
     camera.fov = wide ? 28 : 34;
@@ -643,9 +662,8 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), tanH = tanV * camera.aspect;
     const tx = (x) => ((x - fullW / 2) / (fullW / 2)) * tanH;
     const ty = (y) => ((fullH / 2 - (y + lift)) / (fullH / 2)) * tanV;
-    // à gauche, la colonne de texte des prestations fait environ 540 px de large
-    if (wide) { safe.l = tx(Math.max(w * 0.42, 540)); safe.r = tx(w * 0.97); safe.t = ty(96); safe.b = ty(h - 84); }
-    else { safe.l = tx(w * 0.03); safe.r = tx(w * 0.97); safe.t = ty(76); safe.b = ty(h * 0.6); }
+    if (wide) { safe.l = tx(left); safe.r = tx(w * 0.97); safe.t = ty(96); safe.b = ty(h - 84); }
+    else { safe.l = tx(w * 0.03); safe.r = tx(w * 0.97); safe.t = ty(76); safe.b = ty(h * 0.44); }
     // Titre du haut de page, mesuré sur son texte (ses lignes occupent toute la colonne) et replacé
     // là où il se trouve quand la page est tout en haut
     title = null;
@@ -655,7 +673,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
       let right = -Infinity;
       for (const node of textNodes(avoid)) { range.selectNodeContents(node); for (const b of range.getClientRects()) right = Math.max(right, b.right); }
       const edge = right - stage.left + 28;
-      if (edge > Math.max(w * 0.42, 540)) title = { r: tx(edge), b: ty(avoid.getBoundingClientRect().bottom - top + 10) };
+      if (edge > leftHero) title = { r: tx(edge), b: ty(avoid.getBoundingClientRect().bottom - top + 10) };
     }
     // haut de page : la voiture tourne, le recul doit convenir sous tous les angles
     // (sans décalage : la voiture tourne autour de son centre)
@@ -664,7 +682,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     const hero = fits[0];
     hero.zoom = 1; hero.pan = 0; hero.ty = 0.45;
     const { l, r } = safe;
-    if (!wide) { safe.l = tx(-w * 0.12); safe.r = tx(w * 1.12); }
+    if (wide) safe.l = tx(leftHero); else { safe.l = tx(-w * 0.12); safe.r = tx(w * 1.12); }
     for (let pass = 0; pass < 16; pass++) {
       let over = 0, into = -Infinity;
       for (let i = 0; i < 24; i++) {
@@ -784,5 +802,5 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
   if (!reducedMotion) intro = performance.now();
   running = true; last = performance.now(); frame(last);
   onReady?.();
-  return { setFinish, setTop, scrub, get current() { return current; }, get inTour() { return !!tour; } };
+  return { setLook, setTop, scrub, get current() { return current; }, get inTour() { return !!tour; } };
 }

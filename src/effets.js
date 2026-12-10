@@ -456,16 +456,19 @@ if (teintes && homeForm) {
   const link = document.createElement("a");
   link.className = "teintes__devis";
   link.href = "#contact";
-  link.innerHTML = `<span>Un devis pour ce <b>brillant</b>&nbsp;?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+  link.innerHTML = `<span>Un devis pour ce <b>rouge brillant</b>&nbsp;?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
   (teintes.querySelector(".teintes__hint") ?? teintes.lastElementChild).after(link);
   const word = link.querySelector("b");
-  const buttons = [...teintes.querySelectorAll("[data-finish]")];
-  let current = "brillant";
+  const pressed = (attr) => teintes.querySelector(`[${attr}][aria-pressed="true"]`);
+  let current = "rouge brillant";
   const sync = () => {
-    const on = buttons.find((b) => b.getAttribute("aria-pressed") === "true");
-    if (!on || on.dataset.finish === current) return;
-    current = on.dataset.finish;
-    word.textContent = NOMS[current] ?? current;
+    const couleur = pressed("data-color"), finition = pressed("data-finish");
+    if (!couleur || !finition) return;
+    const name = `${couleur.textContent.trim().toLowerCase()} ${NOMS[finition.dataset.finish] ?? finition.dataset.finish}`;
+    if (name === current) return;
+    current = name;
+    word.previousSibling.nodeValue = /^[aeiou]/.test(name) ? "Un devis pour cet " : "Un devis pour ce "; // cet orange, cet anthracite
+    word.textContent = name;
     word.classList.remove("is-new"); void word.offsetWidth; word.classList.add("is-new");
   };
   new MutationObserver(sync).observe(teintes, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
@@ -474,7 +477,7 @@ if (teintes && homeForm) {
     const { prestation, projet, nom } = homeForm.elements;
     if (prestation) prestation.value = "covering";
     const partiel = teintes.querySelector("[data-top]")?.getAttribute("aria-pressed") === "true";
-    const line = `Covering, finition ${NOMS[current] ?? current}${partiel ? ", toit et rétros en noir brillant" : ""}.`;
+    const line = `Covering ${current}${partiel ? ", toit et rétros en noir brillant" : ""}.`;
     // on n'écrase jamais ce que le visiteur a tapé lui-même
     if (projet && (!projet.value.trim() || projet.value === projet.dataset.auto)) { projet.value = line; projet.dataset.auto = line; }
     [prestation, projet].forEach((el) => {

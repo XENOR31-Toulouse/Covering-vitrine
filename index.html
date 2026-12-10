@@ -43,14 +43,24 @@
               <a class="link hero__link" href="#realisations">Voir les réalisations</a>
             </div>
             <fieldset class="teintes" id="finitions">
-              <legend>Essayez une finition</legend>
+              <legend>Essayez une couleur, puis une finition</legend>
+              <div class="teintes__row teintes__row--couleurs">
+                <button type="button" class="couleur" data-color="rouge" aria-pressed="false" title="Rouge" style="--swatch: var(--c-rouge)"><span class="visually-hidden">Rouge</span></button>
+                <button type="button" class="couleur" data-color="orange" aria-pressed="false" title="Orange" style="--swatch: var(--c-orange)"><span class="visually-hidden">Orange</span></button>
+                <button type="button" class="couleur" data-color="vert" aria-pressed="false" title="Vert" style="--swatch: var(--c-vert)"><span class="visually-hidden">Vert</span></button>
+                <button type="button" class="couleur" data-color="bleu" aria-pressed="false" title="Bleu" style="--swatch: var(--c-bleu)"><span class="visually-hidden">Bleu</span></button>
+                <button type="button" class="couleur" data-color="blanc" aria-pressed="false" title="Blanc" style="--swatch: var(--c-blanc)"><span class="visually-hidden">Blanc</span></button>
+                <button type="button" class="couleur" data-color="gris" aria-pressed="false" title="Gris" style="--swatch: var(--c-gris)"><span class="visually-hidden">Gris</span></button>
+                <button type="button" class="couleur" data-color="anthracite" aria-pressed="false" title="Anthracite" style="--swatch: var(--c-anthracite)"><span class="visually-hidden">Anthracite</span></button>
+                <button type="button" class="couleur" data-color="noir" aria-pressed="false" title="Noir" style="--swatch: var(--c-noir)"><span class="visually-hidden">Noir</span></button>
+              </div>
               <div class="teintes__row">
-                <button type="button" class="teinte" data-finish="brillant" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-brillant)"></span><span>Brillant</span></button>
-                <button type="button" class="teinte" data-finish="mat" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-mat)"></span><span>Mat</span></button>
-                <button type="button" class="teinte" data-finish="satine" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-satine)"></span><span>Satiné</span></button>
-                <button type="button" class="teinte" data-finish="metallise" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-metallise)"></span><span>Métallisé</span></button>
-                <button type="button" class="teinte" data-finish="chrome" aria-pressed="false"><span class="teinte__hex teinte__hex--chrome"></span><span>Chrome</span></button>
-                <button type="button" class="teinte" data-finish="carbone" aria-pressed="false"><span class="teinte__hex" style="--swatch: var(--f-carbone)"></span><span>Carbone</span></button>
+                <button type="button" class="teinte" data-finish="brillant" aria-pressed="false"><span class="teinte__hex"></span><span>Brillant</span></button>
+                <button type="button" class="teinte" data-finish="mat" aria-pressed="false"><span class="teinte__hex"></span><span>Mat</span></button>
+                <button type="button" class="teinte" data-finish="satine" aria-pressed="false"><span class="teinte__hex"></span><span>Satiné</span></button>
+                <button type="button" class="teinte" data-finish="metallise" aria-pressed="false"><span class="teinte__hex"></span><span>Métallisé</span></button>
+                <button type="button" class="teinte" data-finish="chrome" aria-pressed="false"><span class="teinte__hex"></span><span>Chrome</span></button>
+                <button type="button" class="teinte" data-finish="carbone" aria-pressed="false"><span class="teinte__hex"></span><span>Carbone</span></button>
               </div>
               <button type="button" class="option" data-top aria-pressed="false"><span class="option__switch" aria-hidden="true"></span>Covering partiel&nbsp;: toit et rétros noirs</button>
               <p class="teintes__hint">Glissez sur la voiture pour la faire tourner.</p>

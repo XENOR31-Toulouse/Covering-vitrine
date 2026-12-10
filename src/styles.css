@@ -106,13 +106,26 @@
 .showroom:not([data-step="0"]) .rail { opacity: 1; }
 .showroom[data-step="1"] .rail li:nth-child(1), .showroom[data-step="2"] .rail li:nth-child(2), .showroom[data-step="3"] .rail li:nth-child(3), .showroom[data-step="4"] .rail li:nth-child(4) { color: var(--color-ink); }
 
-.teintes { margin: var(--space-2xl) 0 0; padding: 0; border: 0; min-width: 0; }
+.teintes { --teinte: var(--c-rouge); margin: var(--space-2xl) 0 0; padding: 0; border: 0; min-width: 0; }
 .teintes legend { padding: 0; margin-bottom: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
 .teintes__row { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+/* Couleurs : de petits échantillons sans libellé, celui qui est choisi grossit et se souligne */
+.teintes__row--couleurs { margin-bottom: var(--space-xs); }
+.couleur { position: relative; width: 40px; height: 44px; padding: 0; background: none; border: 0; cursor: pointer; }
+.couleur::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 30px; translate: -50% -50%; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--swatch); box-shadow: inset 0 0 0 1px var(--color-field-rule); transition: transform var(--dur-short) var(--ease-out); }
+.couleur::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--trico); transform: scaleX(0); transition: transform var(--dur-short) var(--ease-out); }
+.couleur:hover::before { transform: scale(1.1); }
+.couleur[aria-pressed="true"]::before { transform: scale(1.24); }
+.couleur[aria-pressed="true"]::after { transform: scaleX(1); }
 .teinte { display: grid; justify-items: center; gap: var(--space-2xs); min-width: 64px; padding: var(--space-xs) var(--space-2xs); background: none; border: 0; border-radius: var(--radius-card); color: var(--color-ink-2); font-size: var(--text-xs); cursor: pointer; transition: color var(--dur-short) var(--ease-out); }
 .teinte:hover, .teinte[aria-pressed="true"] { color: var(--color-ink); }
-.teinte__hex { width: 34px; height: 38px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--swatch); box-shadow: inset 0 0 0 1px var(--color-field-rule); transition: transform var(--dur-short) var(--ease-out); }
-.teinte__hex--chrome { background: var(--chrome); }
+/* Finitions : chaque échantillon montre la couleur choisie, avec le reflet propre à la finition */
+.teinte__hex { --clair: color-mix(in srgb, var(--color-white) 60%, transparent); --voile: color-mix(in srgb, var(--color-white) 24%, transparent); --ombre: color-mix(in srgb, var(--color-on-light) 50%, transparent); width: 34px; height: 38px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--fini, none), var(--teinte); box-shadow: inset 0 0 0 1px var(--color-field-rule); transition: transform var(--dur-short) var(--ease-out); }
+.teinte[data-finish="brillant"] .teinte__hex { --fini: linear-gradient(115deg, transparent 32%, var(--clair) 45%, transparent 58%); }
+.teinte[data-finish="satine"] .teinte__hex { --fini: linear-gradient(180deg, var(--voile) 0%, transparent 75%); }
+.teinte[data-finish="metallise"] .teinte__hex { --fini: radial-gradient(circle, var(--clair) 0.5px, transparent 1.1px) 0 0 / 5px 5px, radial-gradient(circle, var(--voile) 0.5px, transparent 1.1px) 2.5px 2.5px / 5px 5px, linear-gradient(115deg, transparent 28%, var(--voile) 45%, transparent 62%); }
+.teinte[data-finish="chrome"] .teinte__hex { --fini: linear-gradient(180deg, var(--clair) 0%, var(--voile) 40%, var(--ombre) 50%, var(--voile) 80%, var(--ombre) 100%); }
+.teinte[data-finish="carbone"] .teinte__hex { --fini: repeating-linear-gradient(45deg, var(--ombre) 0 3px, transparent 3px 6px), repeating-linear-gradient(-45deg, var(--voile) 0 3px, transparent 3px 6px); }
 .teinte[aria-pressed="true"] .teinte__hex { transform: scale(1.14); }
 .teinte[aria-pressed="true"] > span:last-child { background: var(--trico) no-repeat left bottom / 100% 2px; padding-bottom: var(--space-3xs); }
 .option { display: inline-flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-sm); padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-xs); background: none; border: var(--rule-hair) solid var(--color-field-rule); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-xs); cursor: pointer; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
@@ -234,9 +247,14 @@
   .nav__menu a:not(.btn) { padding-block: var(--space-md); font-size: var(--text-lg); border-bottom: 1px solid var(--color-rule); background: none; }
   .nav__cta { margin-top: var(--space-lg); }
 
-  .showroom__stage::after { background: linear-gradient(0deg, var(--color-paper) 0%, var(--color-scrim) 22%, var(--color-scrim-0) 52%); }
-  .hero { min-height: 100svh; align-items: end; }
+  /* La voiture occupe la moitié haute de l'écran et passe devant le texte : il défile dessous et
+     disparaît derrière elle, au lieu de lui passer dessus. La scène s'efface vers le bas (masque),
+     et ne reçoit plus les gestes là où elle est invisible (découpe). */
+  .showroom__stage { z-index: 2; clip-path: inset(0 0 49% 0); -webkit-mask-image: linear-gradient(180deg, var(--color-on-light) 43%, transparent 51%); mask-image: linear-gradient(180deg, var(--color-on-light) 43%, transparent 51%); }
+  .showroom__stage::after { content: none; }
+  .hero { min-height: 100svh; align-items: start; }
   .hero__grid { padding-block: 52svh var(--space-xl); }
+  .teintes { margin-top: var(--space-xl); }
   .tour__step { min-height: 115svh; align-items: end; padding-bottom: var(--space-2xl); }
   .tour__card { max-width: none; }
   .tour__title { font-size: var(--text-2xl); margin-top: var(--space-sm); }
@@ -258,7 +276,11 @@
   .form { padding: var(--space-lg); }
   .form__row { grid-template-columns: minmax(0, 1fr); }
   .compare { aspect-ratio: 4 / 3; }
-  .teinte { min-width: 52px; }
+  /* petits téléphones : les huit couleurs et les six finitions tiennent chacune sur une rangée */
+  .teintes__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .teintes__row--couleurs { grid-template-columns: repeat(8, minmax(0, 40px)); }
+  .couleur { width: auto; }
+  .teinte { min-width: 0; padding-inline: 0; }
 }
 .hero__link { align-self: center; margin-left: var(--space-md); }
 

@@ -60,9 +60,16 @@ const hero = document.querySelector("[data-hero]");
 if (showroom && hero) {
   setTimeout(() => hero.setAttribute("data-ready", ""), 60);
 
-  const buttons = [...document.querySelectorAll(".teinte")];
-  const press = (name) => buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finish === name)));
-  press("brillant");
+  // La teinte se choisit en deux temps : une couleur, puis une finition. Les échantillons de finition prennent la couleur choisie.
+  const teintes = showroom.querySelector(".teintes");
+  const finishButtons = [...teintes.querySelectorAll("[data-finish]")];
+  const colorButtons = [...teintes.querySelectorAll("[data-color]")];
+  const press = ({ color, finish }) => {
+    colorButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
+    finishButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finish === finish)));
+    teintes.style.setProperty("--teinte", `var(--c-${color})`);
+  };
+  press({ color: "rouge", finish: "brillant" });
 
   // Avancement du parcours des prestations : 0 en haut de page, +1 par prestation traversée
   const steps = [...showroom.querySelectorAll("[data-step]")].filter((el) => el !== showroom);
@@ -87,17 +94,21 @@ if (showroom && hero) {
 
   if (hasWebGL()) {
     const canvas = showroom.querySelector("[data-canvas]");
-    import("./car.js").then(({ createCarScene, FINISHES }) =>
+    import("./car.js").then(({ createCarScene }) =>
       createCarScene({ canvas, host: canvas.parentElement, reducedMotion, avoid: hero.querySelector("h1"), onReady: () => showroom.setAttribute("data-3d", "on") })
         .then((car) => {
           onProgress = (p) => car.scrub(p);
           track();
-          const order = Object.keys(FINISHES);
-          let auto = !reducedMotion, timer = null;
-          const choose = (name) => { press(name); car.setFinish(name); };
+          // Démonstration : une teinte par finition, dans cet ordre
+          const DEMO = [["rouge", "brillant"], ["anthracite", "mat"], ["gris", "satine"], ["bleu", "metallise"], ["blanc", "chrome"], ["noir", "carbone"]];
+          let auto = !reducedMotion, timer = null, demo = 0;
+          const choose = (look) => { car.setLook(look); press(car.current); };
+          const byHand = (look) => { auto = false; clearInterval(timer); choose(look); };
           // Intro : la voiture arrive en mat pendant que le studio s'allume, puis le rouge brillant se pose
-          setTimeout(() => choose("brillant"), reducedMotion ? 0 : 1300);
-          buttons.forEach((b) => b.addEventListener("click", () => { auto = false; clearInterval(timer); choose(b.dataset.finish); }));
+          const first = { color: DEMO[0][0], finish: DEMO[0][1] };
+          if (reducedMotion) choose(first); else setTimeout(() => { if (auto) choose(first); }, 1300);
+          colorButtons.forEach((b) => b.addEventListener("click", () => byHand({ color: b.dataset.color })));
+          finishButtons.forEach((b) => b.addEventListener("click", () => byHand({ finish: b.dataset.finish })));
           // Covering partiel : le toit et les rétroviseurs passent en noir brillant
           const topButton = showroom.querySelector("[data-top]");
           topButton?.addEventListener("click", () => {
@@ -105,10 +116,11 @@ if (showroom && hero) {
             topButton.setAttribute("aria-pressed", String(on));
             car.setTop(on);
           });
-          // Tant qu'on ne touche à rien, les finitions défilent
+          // Tant qu'on ne touche à rien, les teintes défilent
           if (auto) timer = setInterval(() => {
             if (!auto || document.hidden || car.inTour || window.scrollY > innerHeight * 0.5) return;
-            choose(order[(order.indexOf(car.current) + 1) % order.length]);
+            demo = (demo + 1) % DEMO.length;
+            choose({ color: DEMO[demo][0], finish: DEMO[demo][1] });
           }, 5200);
         }))
       .catch((err) => { console.error(err); showroom.setAttribute("data-3d", "off"); });
