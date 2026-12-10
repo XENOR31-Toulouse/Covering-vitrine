@@ -249,8 +249,9 @@
 
   /* La voiture occupe la moitié haute de l'écran et passe devant le texte : il défile dessous et
      disparaît derrière elle, au lieu de lui passer dessus. La scène s'efface vers le bas (masque),
-     et ne reçoit plus les gestes là où elle est invisible (découpe). */
-  .showroom__stage { z-index: 2; clip-path: inset(0 0 49% 0); -webkit-mask-image: linear-gradient(180deg, var(--color-on-light) 43%, transparent 51%); mask-image: linear-gradient(180deg, var(--color-on-light) 43%, transparent 51%); }
+     et ne reçoit plus les gestes là où elle est invisible (découpe). Elle s'efface aussi tout en haut :
+     les anneaux lumineux se fondent sous le logo et le menu au lieu de les barrer. */
+  .showroom__stage { --fondu: linear-gradient(180deg, transparent 3%, var(--color-on-light) 13%, var(--color-on-light) 43%, transparent 51%); z-index: 2; clip-path: inset(0 0 49% 0); -webkit-mask-image: var(--fondu); mask-image: var(--fondu); }
   .showroom__stage::after { content: none; }
   .hero { min-height: 100svh; align-items: start; }
   .hero__grid { padding-block: 52svh var(--space-xl); }

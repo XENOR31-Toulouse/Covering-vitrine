@@ -32,6 +32,9 @@ const fxOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.li
 
 // Film de protection : nombre de gravillons qui viennent rebondir sur la face avant
 const STONES = 7;
+// Anneaux lumineux : largeur de leur halo et rayon du tube, en mètres, puis éclat du tube (un néon est bien
+// plus lumineux que le blanc de l'écran : son reflet reste vif même aminci par une surface vue de biais)
+const RING_HALO = 0.4, RING_TUBE = 0.026, RING_LIGHT = 60;
 // Carbone : largeur d'une mèche à l'écran, en pixels, quand la voiture est cadrée comme en haut de page
 const WEAVE_PX = 1.6;
 
@@ -55,6 +58,58 @@ const POSES = [
 
 // Direction de la caméra vue de dessus (x, z) : elle regarde toujours la voiture depuis ce côté du studio
 const CAMERA_DIR = new THREE.Vector2(7.4, -8.3).normalize();
+
+// Anneaux lumineux suspendus derrière et au-dessus de la voiture, comme dans un showroom.
+// La caméra les voit de loin et d'assez bas : à plat, ils se réduiraient à un trait. Ils sont donc
+// inclinés vers elle. back : distance derrière la voiture (vu de la caméra), side : décalage vers la
+// droite de l'image, y : hauteur du centre, r : rayon, tilt : inclinaison.
+const RINGS = [
+  { back: 2.4, side: 0.2, y: 2.16, r: 1.15, tilt: 0.5 }, // le grand, juste derrière la voiture
+  { back: 6.9, side: -1.5, y: 2.61, r: 0.95, tilt: 0.5 }, // plus loin, à gauche : il passe derrière le grand
+  { back: 3.4, side: 2.4, y: 2.36, r: 0.7, tilt: 0.6 }, // le petit, à droite
+  // le même plafond se poursuit au-dessus de la voiture et de la caméra : en haut de page ces deux-là sont
+  // hors cadre, on ne les voit que par leur reflet sur le capot, les ailes et le pare-brise
+  { back: -0.6, side: 0.3, y: 4.4, r: 1.5, tilt: 0 },
+  { back: -4.5, side: -1.6, y: 4.2, r: 1.1, tilt: 0 },
+];
+// Reflet des anneaux, calculé rayon par rayon dans le repère de la caméra (l'environnement du studio, flou
+// et vu d'un seul point, ne donnerait qu'un voile). p : le point de la carrosserie, r : le rayon réfléchi,
+// blur : l'étalement du reflet, en angle. uRingC : centre et rayon, uRingN : axe et allumage.
+// ringSpread : l'angle que balaie le rayon réfléchi d'un pixel à l'autre. Ajouté à l'étalement, il élargit et
+// pâlit un trait plus fin qu'un pixel au lieu de le laisser scintiller ou se hacher en pointillés.
+const RING_GLSL = `
+uniform vec4 uRingC[${RINGS.length}]; uniform vec4 uRingN[${RINGS.length}];
+float ringSpread(vec3 r) { return max(length(dFdx(r)), length(dFdy(r))); }
+float ringGlint(vec3 p, vec3 r, float blur, float spread) {
+  float sum = 0.0;
+  for (int i = 0; i < ${RINGS.length}; i++) {
+    vec3 c = uRingC[i].xyz, n = uRingN[i].xyz;
+    // h : point du rayon le plus proche de l'anneau, q : point de l'anneau le plus proche du rayon. On part de
+    // l'endroit où le rayon traverse le plan de l'anneau (ou, s'il le longe, du point le plus proche du centre).
+    float dn = dot(r, n), t = abs(dn) > 0.03 ? dot(c - p, n) / dn : -1.0;
+    vec3 h = p + r * (t > 0.0 ? t : max(dot(c - p, r), 0.0)), f, q;
+    for (int k = 0; k < 2; k++) {
+      f = h - c; f -= n * dot(f, n);
+      q = c + uRingC[i].w * normalize(f + 1e-5);
+      h = p + r * max(dot(q - p, r), 0.0);
+    }
+    // écart entre le rayon et le tube, en angle vu depuis la carrosserie
+    float far = max(distance(q, p), 0.05), s = distance(q, h) / far;
+    float w0 = ${RING_TUBE.toFixed(3)} / far, w = w0 + blur + spread;
+    sum += uRingN[i].w * (w0 / w) * exp(-s * s / (w * w));
+  }
+  // sur une arête (bord de portière, jonc), le rayon part dans tous les sens d'un pixel à l'autre : pas de reflet
+  return sum * ${RING_LIGHT.toFixed(1)} * (1.0 - smoothstep(0.1, 0.35, spread));
+}`;
+const placeRing = (o, { back, side, y, tilt }) => {
+  // vu de dessus : away s'éloigne de la caméra, right va vers la droite de l'image
+  const away = new THREE.Vector3(-CAMERA_DIR.x, 0, -CAMERA_DIR.y), right = new THREE.Vector3(CAMERA_DIR.y, 0, -CAMERA_DIR.x);
+  o.position.copy(away).multiplyScalar(back).addScaledVector(right, side).setY(y);
+  // l'anneau est dessiné à plat dans son plan (x, y) : le bord le plus loin de la caméra remonte
+  const up = away.clone().multiplyScalar(Math.cos(tilt)).setY(Math.sin(tilt));
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, new THREE.Vector3().crossVectors(right, up)));
+  return o;
+};
 
 // Studio photo : une pièce sombre, un grand softbox au plafond et de longues bandes de lumière
 // sur les côtés. Ce sont elles qui tracent les reflets nets le long de la carrosserie.
@@ -203,6 +258,46 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
   floor.rotation.x = -Math.PI / 2; floor.position.y = -0.001;
   scene.add(floor);
 
+  // Anneaux lumineux : un tube blanc, un halo dans le plan de l'anneau, et trois câbles qui montent au plafond
+  const ringGroup = new THREE.Group();
+  scene.add(ringGroup);
+  const cablePoints = [];
+  const rings = RINGS.map((def) => {
+    const g = placeRing(new THREE.Group(), def);
+    const tube = new THREE.Mesh(new THREE.TorusGeometry(def.r, RING_TUBE, 8, 128), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(Math.max(def.r - RING_HALO, 0.01), def.r + RING_HALO, 128, 1), new THREE.ShaderMaterial({
+      uniforms: { uR: { value: def.r }, uK: { value: 1 } },
+      vertexShader: "varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `varying vec2 vP; uniform float uR; uniform float uK;
+void main() { float a = pow(max(1.0 - abs(length(vP) - uR) / ${RING_HALO.toFixed(2)}, 0.0), 3.0); gl_FragColor = vec4(vec3(0.72, 0.8, 1.0) * uK, a * 0.42); }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    }));
+    g.add(tube, halo);
+    ringGroup.add(g);
+    g.updateMatrixWorld(true);
+    for (const a of [0.5, 2.6, 4.7]) {
+      const at = g.localToWorld(new THREE.Vector3(Math.cos(a) * def.r, Math.sin(a) * def.r, 0));
+      cablePoints.push(at, at.clone().setY(9));
+    }
+    return { g, tube, halo, r: def.r };
+  });
+  ringGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cablePoints), new THREE.LineBasicMaterial({ color: 0x2c3036, toneMapped: false })));
+  // pour le reflet : centre et rayon, axe et allumage de chaque anneau, dans le repère de la caméra
+  const R = { uRingC: { value: RINGS.map(() => new THREE.Vector4()) }, uRingN: { value: RINGS.map(() => new THREE.Vector4(0, 0, 1, 1)) } };
+  // k : 0 éteint, 1 allumé
+  const lightRing = (i, k) => { rings[i].tube.material.color.setScalar(0.06 + 0.94 * k); rings[i].halo.material.uniforms.uK.value = k; R.uRingN.value[i].w = k; };
+  if (!reducedMotion) rings.forEach((_, i) => lightRing(i, 0));
+  const ringAt = new THREE.Vector3();
+  const aimRings = () => {
+    camera.updateMatrixWorld(); ringGroup.updateMatrixWorld(true);
+    rings.forEach((ring, i) => {
+      ringAt.setFromMatrixPosition(ring.g.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      R.uRingC.value[i].set(ringAt.x, ringAt.y, ringAt.z, ring.r);
+      ringAt.set(0, 0, 1).transformDirection(ring.g.matrixWorld).transformDirection(camera.matrixWorldInverse);
+      R.uRingN.value[i].set(ringAt.x, ringAt.y, ringAt.z, R.uRingN.value[i].w);
+    });
+  };
+
   // Carrosserie : MeshPhysicalMaterial dont la couleur et le rendu passent d'une finition à l'autre
   // le long de la voiture, avec une ligne de lumière là où le film se pose.
   const U = {
@@ -228,7 +323,7 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
   const body = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.5, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.05 });
   let axis = "x";
   body.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, U);
+    Object.assign(shader.uniforms, U, R);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying float vAxis;\nvarying vec3 vPos;\nvarying vec3 vObjN;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\nvAxis = transformed.${axis};\nvPos = transformed;\nvObjN = normal;`);
@@ -256,7 +351,7 @@ vec2 twill(vec2 uv) {
   return vec2(warp, sin(mix(f.y, f.x, warp) * 3.14159));
 }
 // la trame est projetée selon la face la plus en vue
-vec2 twill3(vec3 p, vec3 tri) { p *= uWeave; return twill(p.zy) * tri.x + twill(p.xz) * tri.y + twill(p.xy) * tri.z; }`)
+vec2 twill3(vec3 p, vec3 tri) { p *= uWeave; return twill(p.zy) * tri.x + twill(p.xz) * tri.y + twill(p.xy) * tri.z; }${RING_GLSL}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 float side = smoothstep(uEdge - uSoft, uEdge + uSoft, vAxis);
 vec4 look = mix(uTo, uFrom, side);
@@ -299,6 +394,17 @@ radiance = mix(radiance, pow(max(radiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_
 clearcoatRadiance = mix(clearcoatRadiance, pow(max(clearcoatRadiance, vec3(0.0)), vec3(LIFT_GAMMA)) * LIFT_GAIN, fx.x);
 #endif`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+// anneaux lumineux : un trait net dans le vernis ; dessous, un miroir pour le chrome, une lueur étalée pour le mat
+vec3 ringP = -vViewPosition, ringV = normalize(ringP);
+vec3 ringF0 = mix(vec3(0.04), diffuseColor.rgb, look.y);
+vec3 ringR = reflect(ringV, normal);
+vec3 ringGlow = (ringF0 + (1.0 - ringF0) * pow(1.0 - clamp(dot(-ringV, normal), 0.0, 1.0), 5.0) * (1.0 - look.x)) * ringGlint(ringP, ringR, look.x * look.x * 0.5, ringSpread(ringR));
+#ifdef USE_CLEARCOAT
+float ringCoat = look.z * (0.04 + 0.96 * pow(1.0 - clamp(dot(-ringV, clearcoatNormal), 0.0, 1.0), 5.0));
+ringR = reflect(ringV, clearcoatNormal);
+ringGlow = ringGlow * (1.0 - ringCoat) + ringCoat * ringGlint(ringP, ringR, look.w * look.w * 0.5, ringSpread(ringR));
+#endif
+totalEmissiveRadiance += ringGlow;
 float band = exp(-pow((vAxis - uEdge) / uBand, 2.0));
 totalEmissiveRadiance += uGlowColor * band * uGlow;
 // film de protection : une trame fine scintille autour du bord pendant que le film se pose
@@ -326,19 +432,25 @@ for (int i = 0; i < ${STONES}; i++) {
   const G = { uTint: { value: 0 }, uRear: { value: 2.3 }, uSplit: { value: 0.225 }, uBelt: { value: 0.85 }, uStrip: { value: 1.25 } };
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x2a3240, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.32, depthWrite: false });
   glass.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, G);
+    Object.assign(shader.uniforms, G, R);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vGlass;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlass = transformed;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vGlass; uniform float uTint; uniform float uRear; uniform float uSplit; uniform float uBelt; uniform float uStrip;")
+      .replace("#include <common>", `#include <common>\nvarying vec3 vGlass; uniform float uTint; uniform float uRear; uniform float uSplit; uniform float uBelt; uniform float uStrip;${RING_GLSL}`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 float front = mix(uRear, uSplit, uTint);
 float rear = smoothstep(front - 0.015, front + 0.015, vGlass.z) * step(uBelt, vGlass.y);
 float strip = (1.0 - step(-0.4, vGlass.z)) * smoothstep(uStrip - 0.02, uStrip + 0.02, vGlass.y) * smoothstep(0.0, 0.25, uTint);
 float k = uTint > 0.0 ? max(rear, strip) : 0.0;
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.002), k);
-diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
+diffuseColor.a = mix(diffuseColor.a, 0.96, k);`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+// anneaux lumineux : leur reflet net sur le verre, qui devient opaque à cet endroit
+vec3 ringP = -vViewPosition, ringV = normalize(ringP), ringR = reflect(ringV, normal);
+float ringGlow = (0.05 + 0.95 * pow(1.0 - clamp(dot(-ringV, normal), 0.0, 1.0), 5.0)) * ringGlint(ringP, ringR, 0.0, ringSpread(ringR));
+totalEmissiveRadiance += vec3(ringGlow);
+diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   };
 
   const draco = new DRACOLoader().setDecoderPath("/draco/");
@@ -701,6 +813,13 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
       else break;
     }
     safe.l = l; safe.r = r;
+    // anneaux lumineux : le haut du grand anneau vient se ranger juste sous le menu, quel que soit l'écran
+    // (sans jamais descendre sur la voiture)
+    {
+      const d = base.d * hero.zoom, top = Math.atan(safe.t) - Math.atan((base.y - hero.ty) / d) - 0.007, g = RINGS[0];
+      const wanted = base.y + (d + g.back + g.r * Math.cos(g.tilt)) * Math.tan(top);
+      ringGroup.position.y = Math.min(0.8, Math.max(-0.45, wanted - (g.y + g.r * Math.sin(g.tilt))));
+    }
     // carbone : des mèches fines, d'environ WEAVE_PX pixels en haut de page, donc plus serrées sur un écran
     // plus fin ; jamais plus de 220 par mètre (4,5 mm), la taille d'un vrai tissage vu de près
     U.uWeave.value = Math.min(220, Math.max(40, (fullH * renderer.getPixelRatio()) / (2 * base.d * hero.zoom * tanV * WEAVE_PX)));
@@ -789,6 +908,11 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     if (intro) {
       const t = clamp01((now - intro) / 2400), k = easeOut(t);
       scene.environmentIntensity = k; floorMat.opacity = k;
+      // les anneaux s'allument l'un après l'autre, avec l'hésitation d'un tube qui démarre
+      rings.forEach((_, i) => {
+        const x = clamp01((now - intro - 500 - i * 280) / 520);
+        lightRing(i, x <= 0 ? 0 : x < 0.14 ? 0.7 : x < 0.3 ? 0.1 : x < 0.44 ? 0.85 : x < 0.56 ? 0.35 : 0.6 + 0.4 * x);
+      });
       dolly = (1 - k) * 0.22;
       if (t < 1) moving = true; else intro = null;
     }
@@ -803,6 +927,7 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
     camera.position.set(base.dir.x * d + px, look.y, base.dir.y * d + pz);
     target.set(px, look.ty, pz);
     camera.lookAt(target);
+    aimRings();
 
     renderer.render(scene, camera);
     if (moving && visible && !document.hidden) requestAnimationFrame(frame); else running = false;
