@@ -318,11 +318,14 @@ void main() { float a = pow(max(1.0 - abs(length(vP) - uR) / ${RING_HALO.toFixed
     uFill: { value: 2.5 },
     // carbone : nombre de mèches par mètre, réglé selon l'écran dans resize()
     uWeave: { value: 100 },
-    // covering partiel. uTop : bord du film noir le long de la voiture, ligne de caisse (le pavillon est
-    // au-dessus), demi-largeur de la caisse (au-delà, ce sont les rétroviseurs), bas des rétroviseurs.
-    // uTopZ : le pavillon va du pied du pare-brise (x) au pied de la lunette (z) ; à partir de y, la ligne
-    // de caisse remonte de w pour passer au-dessus de la malle.
+    // covering partiel : le toit et les rétroviseurs. uTop : bord du film noir le long de la voiture, hauteur
+    // au-dessus de laquelle commence le toit, demi-largeur des portes (au-delà, ce sont les rétroviseurs), bas
+    // des rétroviseurs. uTopZ : le toit va de x à y le long de la voiture, les rétroviseurs de z à w.
+    // uTopF : l'antenne de toit (demi-largeur, hauteur de sa base, et de z à w le long de la voiture).
     uTop: { value: new THREE.Vector4(-10, 10, 10, 10) }, uTopZ: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uTopF: { value: new THREE.Vector4(0, 10, 0, 0) },
+    // uTopM : au-dessus de la hauteur x, les portes rentrent vers les vitres, la limite des rétroviseurs les suit (pente y)
+    uTopM: { value: new THREE.Vector2(10, 0) },
     // film de protection : là où un gravillon touche la carrosserie (xyz) et l'âge de l'onde (w, de 0 à 1 ; éteinte sinon)
     uHit: { value: Array.from({ length: STONES }, () => new THREE.Vector4(0, 0, 0, -1)) },
   };
@@ -338,7 +341,7 @@ void main() { float a = pow(max(1.0 - abs(length(vP) - uR) / ${RING_HALO.toFixed
 varying float vAxis; varying vec3 vPos; varying vec3 vObjN;
 uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo; uniform vec4 uFromFx; uniform vec4 uToFx;
 uniform float uEdge; uniform float uSoft; uniform float uBand; uniform float uGlow; uniform vec3 uGlowColor; uniform float uPattern;
-uniform vec4 uTop; uniform vec4 uTopZ; uniform float uFill; uniform float uWeave;
+uniform vec4 uTop; uniform vec4 uTopZ; uniform vec4 uTopF; uniform vec2 uTopM; uniform float uFill; uniform float uWeave;
 uniform vec4 uHit[${STONES}];
 #define LIFT_GAMMA 0.72
 #define LIFT_GAIN 1.3
@@ -363,9 +366,12 @@ float side = smoothstep(uEdge - uSoft, uEdge + uSoft, vAxis);
 vec4 look = mix(uTo, uFrom, side);
 vec4 fx = mix(uToFx, uFromFx, side);
 diffuseColor.rgb = mix(uToColor, uFromColor, side);
-// covering partiel : le pavillon (montants et toit) et les rétroviseurs en noir brillant
-float belt = uTop.y + uTopZ.w * smoothstep(uTopZ.y, uTopZ.z, vPos.z);
-float topZone = max(step(uTopZ.x, vPos.z) * step(vPos.z, uTopZ.z) * smoothstep(belt - 0.005, belt + 0.005, vPos.y), step(uTop.z, abs(vPos.x)) * step(uTop.w, vPos.y));
+// covering partiel : le toit et les rétroviseurs en noir brillant. Le toit, c'est ce qui regarde vers le
+// haut au-dessus des vitres : les montants gardent la teinte, le film s'arrête là où la tôle plonge vers les côtés.
+float roof = step(uTopZ.x, vPos.z) * step(vPos.z, uTopZ.y) * step(uTop.y, vPos.y) * smoothstep(0.62, 0.72, normalize(vObjN).y);
+float mirrors = step(uTop.z - uTopM.y * max(0.0, vPos.y - uTopM.x), abs(vPos.x)) * step(uTop.w, vPos.y) * step(uTopZ.z, vPos.z) * step(vPos.z, uTopZ.w);
+float fin = step(abs(vPos.x), uTopF.x) * step(uTopF.y, vPos.y) * step(uTopF.z, vPos.z) * step(vPos.z, uTopF.w);
+float topZone = max(roof, max(mirrors, fin));
 float top = topZone * (1.0 - smoothstep(uTop.x - uSoft, uTop.x + uSoft, vAxis));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), top);
 look = mix(look, vec4(0.1, 0.0, 1.0, 0.03), top);
@@ -496,10 +502,11 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   U.uSoft.value = span * 0.008; U.uBand.value = span * 0.012;
   U.uEdge.value = axisMax + span;
   G.uRear.value = axisMax;
-  // covering partiel : repères du pavillon et des rétroviseurs sur ce modèle (voir uTop et uTopZ)
-  const TOP = { belt: 0.915, side: 0.835, mirror: 0.85, front: -1.03, rise: 1.0, rear: 1.63, lift: 0.1 };
-  U.uTop.value.set(axisMin - span, TOP.belt, TOP.side, TOP.mirror);
-  U.uTopZ.value.set(TOP.front, TOP.rise, TOP.rear, TOP.lift);
+  // covering partiel : repères du toit, des rétroviseurs et de l'antenne sur ce modèle (voir uTop, uTopZ, uTopF)
+  const TOP = { roof: 1.08, front: -1.03, rear: 1.63, side: 0.76, mirror: 0.83, mirrorFront: -0.76, mirrorRear: -0.44, mirrorLean: [0.89, 0.8], fin: [0.08, 1.2, 0.9, 1.16] };
+  U.uTop.value.set(axisMin - span, TOP.roof, TOP.side, TOP.mirror);
+  U.uTopZ.value.set(TOP.front, TOP.rear, TOP.mirrorFront, TOP.mirrorRear);
+  U.uTopF.value.set(...TOP.fin); U.uTopM.value.set(...TOP.mirrorLean);
 
   // Ombre douce sous la voiture
   const shadowTex = (() => {
