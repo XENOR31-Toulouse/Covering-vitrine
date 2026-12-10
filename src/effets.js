@@ -1,5 +1,5 @@
 // Effets des pages intérieures : échantillons qui accrochent la lumière, simulateur de teinte,
-// photo à polir, impacts encaissés par le film, visionneuse des réalisations, petites touches
+// impacts encaissés par le film, visionneuse des réalisations, petites touches
 // sur l'atelier, le contact et la page 404.
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -130,110 +130,6 @@ if (tint) {
       select(i);
     }
   });
-}
-
-// ---------- Esthétique : la photo arrive terne et rayée, on la polit à la souris ou au doigt ----------
-const polishFig = document.querySelector("[data-polish]");
-if (polishFig) setupPolish(polishFig);
-async function setupPolish(fig) {
-  const img = fig.querySelector("img");
-  await ready(img);
-  const canvas = document.createElement("canvas");
-  canvas.className = "polish";
-  canvas.setAttribute("aria-hidden", "true");
-  const hint = document.createElement("p");
-  hint.className = "polish__hint";
-  hint.textContent = fine ? "Passez la souris pour polir" : "Frottez la photo du doigt";
-  fig.append(canvas, hint);
-  const ctx = canvas.getContext("2d");
-  const GRID = 24;
-  let W = 0, H = 0, dpr = 1, cells = new Uint8Array(GRID * GRID), cleared = 0, done = false, started = false, last = null;
-
-  const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  function paint() {
-    const r = fig.getBoundingClientRect();
-    dpr = Math.min(2, devicePixelRatio || 1);
-    W = canvas.width = Math.round(r.width * dpr);
-    H = canvas.height = Math.round(r.height * dpr);
-    const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-    const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    ctx.globalCompositeOperation = "source-over";
-    ctx.filter = "saturate(0.35) contrast(0.72) brightness(0.7) blur(1.5px)";
-    ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    ctx.filter = "none";
-    ctx.fillStyle = "rgba(175, 172, 165, 0.16)";
-    ctx.fillRect(0, 0, W, H);
-    // micro-rayures en cercles, comme sous un néon d'atelier
-    const rand = rng(11);
-    ctx.lineWidth = 0.8 * dpr;
-    for (let k = 0; k < 7; k++) {
-      const cx = rand() * W, cy = rand() * H;
-      for (let j = 0; j < 46; j++) {
-        const rad = 12 * dpr + rand() * Math.max(W, H) * 0.4, a0 = rand() * Math.PI * 2;
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.04 + rand() * 0.09})`;
-        ctx.beginPath(); ctx.arc(cx, cy, rad, a0, a0 + 0.25 + rand() * 0.8); ctx.stroke();
-      }
-    }
-    for (let k = 0; k < 260; k++) { // poussières
-      ctx.fillStyle = `rgba(230, 225, 215, ${0.1 + rand() * 0.25})`;
-      ctx.fillRect(rand() * W, rand() * H, (0.6 + rand() * 1.4) * dpr, (0.6 + rand() * 1.4) * dpr);
-    }
-    cells.fill(0); cleared = 0;
-  }
-  function dab(x, y) {
-    const R = Math.max(46, Math.min(W, H) / dpr * 0.11) * dpr;
-    ctx.globalCompositeOperation = "destination-out";
-    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
-    g.addColorStop(0, "rgba(0,0,0,0.9)"); g.addColorStop(0.6, "rgba(0,0,0,0.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
-    // suivi de la surface polie sur une grille grossière
-    const cr = R * 0.6, gx0 = Math.max(0, Math.floor((x - cr) / W * GRID)), gx1 = Math.min(GRID - 1, Math.floor((x + cr) / W * GRID));
-    const gy0 = Math.max(0, Math.floor((y - cr) / H * GRID)), gy1 = Math.min(GRID - 1, Math.floor((y + cr) / H * GRID));
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const k = gy * GRID + gx;
-      if (cells[k] < 3 && ++cells[k] === 3) cleared++;
-    }
-    if (!done && cleared / cells.length > 0.5) finish();
-  }
-  function stroke(x, y) {
-    if (last) {
-      const dx = x - last[0], dy = y - last[1], n = Math.ceil(Math.hypot(dx, dy) / (14 * dpr));
-      for (let i = 1; i <= n; i++) dab(last[0] + (dx * i) / n, last[1] + (dy * i) / n);
-    } else dab(x, y);
-    last = [x, y];
-  }
-  function finish() {
-    done = true;
-    fig.setAttribute("data-polished", "");
-    hint.textContent = "Comme neuve.";
-    setTimeout(() => hint.setAttribute("data-gone", ""), 2200);
-  }
-  const local = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-  canvas.addEventListener("pointermove", (e) => {
-    if (done) return;
-    if (e.pointerType !== "mouse" && !e.pressure) return;
-    if (!started) { started = true; hint.setAttribute("data-gone", ""); }
-    stroke(...local(e));
-  });
-  canvas.addEventListener("pointerdown", (e) => e.preventDefault());
-  canvas.addEventListener("pointerleave", () => { last = null; });
-  canvas.addEventListener("pointerup", () => { last = null; });
-  new ResizeObserver(() => { if (!started && !done) paint(); }).observe(fig);
-  if (reduced) return;
-  // Démonstration : un passage de polisseuse en spirale au centre, pour montrer le geste
-  whenSeen(fig, async () => {
-    await wait(2300);
-    if (started || done) return;
-    const t0 = performance.now(), dur = 1300;
-    const step = (now) => {
-      if (started) { last = null; return; }
-      const t = Math.min(1, (now - t0) / dur), a = t * Math.PI * 3.2, rad = (0.05 + 0.1 * t) * Math.min(W, H);
-      stroke(W * 0.5 + Math.cos(a) * rad, H * 0.48 + Math.sin(a) * rad);
-      if (t < 1) requestAnimationFrame(step); else last = null;
-    };
-    requestAnimationFrame(step);
-  }, "0px");
 }
 
 // ---------- Film de protection : chaque clic lance un gravillon, le film encaisse ----------
