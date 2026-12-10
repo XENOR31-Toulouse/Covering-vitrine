@@ -80,6 +80,9 @@ const partials = () => ({
 // ---------- En-tête de chaque page : référencement, aperçu des liens partagés, intro du premier chargement ----------
 // Adresse publique du site et coordonnées : voir site.config.js.
 const SITE = site.url;
+// Image d'aperçu des liens. Changer le numéro à chaque nouvelle image : Discord, WhatsApp et les autres
+// gardent l'ancienne en cache tant que l'adresse ne change pas.
+const PARTAGE = "/partage.jpg?v=2";
 // Fiche d'entreprise lue par Google (page d'accueil). Seuls les champs remplis dans site.config.js y figurent.
 const fiche = (description) => {
   const a = site.adresse;
@@ -89,7 +92,7 @@ const fiche = (description) => {
     name: site.nom,
     url: SITE + "/",
     logo: SITE + "/logo.png",
-    image: SITE + "/partage.jpg",
+    image: SITE + PARTAGE,
     description,
     telephone: site.telephone || undefined,
     email: site.email || undefined,
@@ -124,10 +127,10 @@ const head = () => ({
         `<meta property="og:title" content="${title}">`,
         desc && `<meta property="og:description" content="${desc}">`,
         estPage && `<meta property="og:url" content="${SITE}${path}">`,
-        `<meta property="og:image" content="${SITE}/partage.jpg">`,
+        `<meta property="og:image" content="${SITE}${PARTAGE}">`,
         `<meta property="og:image:width" content="1200">`,
         `<meta property="og:image:height" content="630">`,
-        `<meta property="og:image:alt" content="Frenchy Cover : une berline en 3D dans un studio noir, et le titre « Votre voiture, sous son meilleur jour »">`,
+        `<meta property="og:image:alt" content="Frenchy Cover : une berline rouge en 3D sous des anneaux lumineux, dans un studio noir, et le titre « Votre voiture, sous son meilleur jour »">`,
         `<meta name="twitter:card" content="summary_large_image">`,
       ].filter(Boolean);
       return html.replace(/<\/head>/, "  " + tags.join("\n  ") + "\n</head>");
