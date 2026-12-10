@@ -32,6 +32,8 @@ const fxOf = (name) => { const f = FINISHES[name]; return new THREE.Vector4(f.li
 
 // Film de protection : nombre de gravillons qui viennent rebondir sur la face avant
 const STONES = 7;
+// Carbone : largeur d'une mèche à l'écran, en pixels, quand la voiture est cadrée comme en haut de page
+const WEAVE_PX = 1.6;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -213,6 +215,8 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
     // sombres. La lumière diffuse reçue par la carrosserie est multipliée pour que sa couleur soit celle
     // de sa pastille (réglé en mat : la pastille tombe entre l'aile avant et le capot, le flanc est un peu plus sombre).
     uFill: { value: 2.5 },
+    // carbone : nombre de mèches par mètre, réglé selon l'écran dans resize()
+    uWeave: { value: 100 },
     // covering partiel. uTop : bord du film noir le long de la voiture, ligne de caisse (le pavillon est
     // au-dessus), demi-largeur de la caisse (au-delà, ce sont les rétroviseurs), bas des rétroviseurs.
     // uTopZ : le pavillon va du pied du pare-brise (x) au pied de la lunette (z) ; à partir de y, la ligne
@@ -233,11 +237,10 @@ export async function createCarScene({ canvas, host, reducedMotion, avoid, onRea
 varying float vAxis; varying vec3 vPos; varying vec3 vObjN;
 uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo; uniform vec4 uFromFx; uniform vec4 uToFx;
 uniform float uEdge; uniform float uSoft; uniform float uBand; uniform float uGlow; uniform vec3 uGlowColor; uniform float uPattern;
-uniform vec4 uTop; uniform vec4 uTopZ; uniform float uFill;
+uniform vec4 uTop; uniform vec4 uTopZ; uniform float uFill; uniform float uWeave;
 uniform vec4 uHit[${STONES}];
 #define LIFT_GAMMA 0.72
 #define LIFT_GAIN 1.3
-#define WEAVE 32.0
 #define FLAKE 210.0
 float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
@@ -251,7 +254,9 @@ vec2 twill(vec2 uv) {
   vec2 c = floor(uv), f = fract(uv);
   float warp = step(2.0, mod(c.x + c.y, 4.0));
   return vec2(warp, sin(mix(f.y, f.x, warp) * 3.14159));
-}`)
+}
+// la trame est projetée selon la face la plus en vue
+vec2 twill3(vec3 p, vec3 tri) { p *= uWeave; return twill(p.zy) * tri.x + twill(p.xz) * tri.y + twill(p.xy) * tri.z; }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
 float side = smoothstep(uEdge - uSoft, uEdge + uSoft, vAxis);
 vec4 look = mix(uTo, uFrom, side);
@@ -264,12 +269,14 @@ float top = topZone * (1.0 - smoothstep(uTop.x - uSoft, uTop.x + uSoft, vAxis));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), top);
 look = mix(look, vec4(0.1, 0.0, 1.0, 0.03), top);
 fx.xyz *= 1.0 - top;
-// carbone : la trame est projetée selon la face la plus en vue, et s'efface quand elle devient plus fine qu'un pixel
+// carbone : les mèches font à peine plus d'un pixel. Quatre lectures par pixel évitent le scintillement,
+// et la trame s'efface là où elle devient trop fine pour être dessinée (surfaces vues de biais).
 vec3 tri = pow(abs(normalize(vObjN)), vec3(4.0)); tri /= tri.x + tri.y + tri.z;
-vec2 tw = twill(vPos.zy * WEAVE) * tri.x + twill(vPos.xz * WEAVE) * tri.y + twill(vPos.xy * WEAVE) * tri.z;
-float weave = fx.y * (1.0 - smoothstep(0.45, 1.0, length(fwidth(vPos)) * WEAVE));
+vec3 wx = dFdx(vPos), wy = dFdy(vPos);
+vec2 tw = 0.25 * (twill3(vPos + 0.125 * wx + 0.375 * wy, tri) + twill3(vPos - 0.375 * wx + 0.125 * wy, tri) + twill3(vPos + 0.375 * wx - 0.125 * wy, tri) + twill3(vPos - 0.125 * wx - 0.375 * wy, tri));
+float weave = fx.y * (1.0 - smoothstep(1.3, 2.6, length(fwidth(vPos)) * uWeave));
 diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.016)), fx.y); // même en noir, la trame reste lisible
-diffuseColor.rgb *= mix(1.0, mix(0.35, 3.4, tw.x) * (0.45 + 0.55 * tw.y), weave);
+diffuseColor.rgb *= mix(1.0, mix(0.45, 2.8, tw.x) * (0.45 + 0.55 * tw.y), weave);
 look.x = mix(look.x, mix(0.5, 0.2, tw.x), weave);
 // voile de poussière : la teinte grisaille par plaques, le vernis ne reflète plus
 float dust = fx.w * (0.5 + 0.5 * (vnoise(vPos * 2.6) * 0.6 + vnoise(vPos * 11.0) * 0.4));
@@ -694,6 +701,9 @@ diffuseColor.a = mix(diffuseColor.a, 0.96, k);`);
       else break;
     }
     safe.l = l; safe.r = r;
+    // carbone : des mèches fines, d'environ WEAVE_PX pixels en haut de page, donc plus serrées sur un écran
+    // plus fin ; jamais plus de 220 par mètre (4,5 mm), la taille d'un vrai tissage vu de près
+    U.uWeave.value = Math.min(220, Math.max(40, (fullH * renderer.getPixelRatio()) / (2 * base.d * hero.zoom * tanV * WEAVE_PX)));
     // prestations : la voiture est recentrée dans la zone libre, puis reculée si elle déborde encore
     for (let k = 1; k < POSES.length; k++) { const s = POSES[k]; Object.assign(fits[k], fit(s.dist, s.y, s.ty, s.rot, true)); }
     wake();
