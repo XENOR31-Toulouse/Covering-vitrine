@@ -1,12 +1,12 @@
 /* Hallmark · shape: showroom, la voiture d'abord puis le métier section par section · genre: editorial · theme: custom · job: book · idea: "on choisit une finition et on la voit se poser sur la voiture" · vibe: "noir de studio, chrome, tricolore en touche"
- * paper: #020202 · accent: #2B55E6 (filet et focus seulement) · display: Montserrat ExtraBold Italic · body: Inter · hero: voiture 3D plein cadre à droite, titre chromé à gauche, finitions à essayer · nav: logo à gauche, liens et devis à droite, fond qui se pose au défilement · footer: logo, liens, crédits · imagery: la voiture en 3D, photos d'illustration en attendant celles du client · signature: la teinte qui balaie la carrosserie comme un film posé
- * axes: noir/italique-large/tricolore · posture: stage · contrast: pass · fold: pass · v2.0.0 */
+ * paper: #020202 · accent: #2B55E6 (filet et focus seulement) · display: Archivo élargie demi-grasse · body: Inter · hero: voiture 3D plein cadre à droite, titre chromé à gauche, finitions à essayer · nav: logo à gauche, liens et devis à droite, fond qui se pose au défilement · footer: logo, liens, crédits · imagery: la voiture en 3D, photos d'illustration en attendant celles du client · signature: la teinte qui balaie la carrosserie comme un film posé
+ * axes: noir/capitales-élargies/tricolore · posture: stage · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, une vitrine reste une vitrine ; l'argument est montré plutôt que dit, par la finition qu'on essaie soi-même */
 /* Hallmark · waive 2b · rampe d’une seule teinte gris argent tirée de deux jetons, --color-chrome-hi et --color-chrome-lo, 40 et 41 passent · les titres chromés reprennent la matière du lettrage du logo Frenchy Cover */
 /* Hallmark · waive 38iii · chaque span du titre est une ligne entière, toutes dans le même chrome, aucun mot coloré à part · découpe en lignes pour l’animation d’entrée */
-/* Hallmark · waive 38ii · tous les grands titres en italique large, jamais un mot isolé · l'italique large est celui du lettrage du logo */
+/* Hallmark · waive 38ii · tous les grands titres en capitales élargies, jamais un mot isolé · une largeur posée, dans l’esprit du lettrage des marques automobiles */
 /* Hallmark · waive 1 · titres d'étapes en Inter sous un numéro chromé · le chrome reste réservé aux grands titres de section */
-@import url("@fontsource/montserrat/800-italic.css");
+@import url("@fontsource-variable/archivo/wdth.css");
 @import url("@fontsource/inter/400.css");
 @import url("@fontsource/inter/500.css");
 @import url("@fontsource/inter/600.css");
@@ -20,7 +20,7 @@
 .skip:focus-visible { top: var(--space-md); }
 
 .display {
-  font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase;
   letter-spacing: var(--tracking-display); line-height: 1;
   background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
@@ -91,7 +91,7 @@
 .tour__step > .container { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; opacity: calc(1 - var(--sortie, 0)); }
 .tour__card { max-width: 30rem; pointer-events: auto; }
 .tour__num { display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink-2); letter-spacing: 0.02em; }
-.tour__num span { font-family: var(--font-display); font-weight: 800; font-style: italic; color: var(--color-ink); }
+.tour__num span { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); color: var(--color-ink); }
 .tour__num::after { content: ""; flex: 0 0 48px; height: 2px; background: var(--trico); order: 1; }
 .tour__num span { order: 0; }
 .tour__title { margin-top: var(--space-lg); font-size: var(--text-section); }
@@ -155,7 +155,7 @@
 .card__media img { width: 100%; height: 100%; object-fit: cover; }
 .card__media::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--trico); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
 .card__link:hover .card__media::after, .card__link:focus-visible .card__media::after { transform: scaleX(1); }
-.card__title { margin-top: var(--space-md); font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: var(--text-title); }
+.card__title { margin-top: var(--space-md); font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; font-size: var(--text-title); }
 .card p { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Avant, après */
@@ -341,7 +341,7 @@
 .marquee { overflow: hidden; padding-block: var(--space-2xl); border-block: 1px solid var(--color-rule); }
 .marquee__track { display: flex; width: max-content; will-change: transform; }
 .marquee__group { display: flex; align-items: center; flex-shrink: 0; }
-.marquee__group span { font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.75rem, 7vw, 7.5rem); line-height: 1; padding-inline: 0.35em; white-space: nowrap; }
+.marquee__group span { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.75rem, 7vw, 7.5rem); line-height: 1; padding-inline: 0.35em; white-space: nowrap; }
 .marquee__group span:nth-child(4n+1) { background: linear-gradient(180deg, var(--color-chrome-hi) 0%, var(--color-chrome-lo) 46%, var(--color-chrome-hi) 72%, var(--color-chrome-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .marquee__group span:nth-child(4n+3) { color: transparent; -webkit-text-stroke: 1.5px var(--color-chrome-lo); }
 .marquee__group i { flex-shrink: 0; font-size: clamp(2.75rem, 7vw, 7.5rem); width: 0.3em; height: 0.34em; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--trico); }

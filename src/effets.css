@@ -86,7 +86,7 @@ html.vt-photo::view-transition-new(root) { animation: vt-fondu 300ms var(--ease-
 .tint-demo__film { background: linear-gradient(170deg, #0d1016, #050608); opacity: 0.2; transition: opacity 900ms var(--ease-in-out); }
 .tint-demo__glare { background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.08) 42%, transparent 52%); }
 .tint-demo__read { display: grid; gap: var(--space-2xs); }
-.tint-demo__read strong { font-family: var(--font-display); font-style: italic; font-weight: 800; text-transform: uppercase; font-size: var(--text-2xl); line-height: 1; }
+.tint-demo__read strong { font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; font-size: var(--text-2xl); line-height: 1; }
 .tint-demo__read span { color: var(--color-ink-2); }
 .tint-demo__read [data-tint-law] { display: inline-flex; align-items: center; gap: var(--space-xs); margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .tint-demo__read [data-tint-law]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--color-muted); }
@@ -298,12 +298,12 @@ html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
 .halo--b { background: radial-gradient(42% 56% at 98% 26%, rgb(225 0 15 / 0.13), transparent 70%), radial-gradient(38% 50% at 1% 82%, rgb(43 85 230 / 0.13), transparent 70%); }
 
 /* ---------- Filigranes : un grand mot au trait qui traverse lentement derrière le contenu ---------- */
-.ghost { position: absolute; top: var(--space-lg); left: 0; z-index: -1; pointer-events: none; user-select: none; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; font-size: clamp(6rem, 21vw, 21rem); line-height: 0.82; color: transparent; -webkit-text-stroke: 1px rgb(255 255 255 / 0.085); translate: calc(12vw - var(--p, 0.5) * 34vw) 0; }
+.ghost { position: absolute; top: var(--space-lg); left: 0; z-index: -1; pointer-events: none; user-select: none; white-space: nowrap; font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; font-size: clamp(6rem, 21vw, 21rem); line-height: 0.82; color: transparent; -webkit-text-stroke: 1px rgb(255 255 255 / 0.085); translate: calc(12vw - var(--p, 0.5) * 34vw) 0; }
 .page-head > .ghost { top: auto; bottom: -0.07em; translate: calc(4vw - var(--p, 0.5) * 60vw) 0; }
 @media (max-width: 40rem) { .ghost { font-size: 34vw; -webkit-text-stroke-color: rgb(255 255 255 / 0.07); } }
 
 /* ---------- Phrase qui s'allume mot à mot (accueil, après le showroom) ---------- */
-.manifeste__text { max-width: 19ch; font-family: var(--font-display); font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(2.1rem, 5.2vw, 5.25rem); line-height: 1.04; text-wrap: balance; }
+.manifeste__text { max-width: 19ch; font-family: var(--font-display); font-weight: var(--display-weight); font-stretch: var(--display-stretch); text-transform: uppercase; letter-spacing: var(--tracking-display); font-size: clamp(1.5rem, 4.3vw, 4.25rem); line-height: 1.04; text-wrap: balance; }
 .manifeste__text:not(.is-scrub), .manifeste__text span { background: var(--chrome); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .manifeste__text span { padding-right: 0.08em; margin-right: -0.08em; opacity: clamp(0.13, calc((var(--p, 1) * 3.5 - 0.565 - var(--w, 0)) * 5), 1); }
 

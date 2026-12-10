@@ -1,14 +1,14 @@
-/* Polices de secours calées sur Inter et Montserrat : le temps que les vraies polices arrivent,
+/* Polices de secours calées sur Inter et Archivo : le temps que les vraies polices arrivent,
    le texte prend la même place, donc rien ne bouge (menu compris) quand elles remplacent Arial. */
 @font-face { font-family: "Inter secours"; font-weight: 100 500; src: local("Arial"), local("Helvetica"); size-adjust: 107%; ascent-override: 90.5%; descent-override: 22.5%; line-gap-override: 0%; }
 @font-face { font-family: "Inter secours"; font-weight: 600 900; src: local("Arial Bold"), local("Helvetica Bold"); size-adjust: 100.6%; ascent-override: 96.3%; descent-override: 24%; line-gap-override: 0%; }
-@font-face { font-family: "Montserrat secours"; font-weight: 800; font-style: italic; src: local("Arial Bold Italic"), local("Helvetica Bold Oblique"); size-adjust: 112.5%; ascent-override: 86%; descent-override: 22.3%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo secours"; font-weight: 600; src: local("Arial Bold"), local("Helvetica Bold"); size-adjust: 127%; ascent-override: 69%; descent-override: 16.5%; line-gap-override: 0%; }
 
 :root {
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display: clamp(2.5rem, 3.8vw + 0.75rem, 4.5rem);
-  --text-section: clamp(2rem, 2.4vw + 1rem, 3.5rem); --text-title: clamp(1.125rem, 0.6vw + 0.875rem, 1.5rem); --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.3125rem);
+  --text-display: clamp(1.75rem, 2.6vw + 1.2rem, 3.6rem);
+  --text-section: clamp(1.75rem, 2vw + 0.9rem, 2.9rem); --text-title: clamp(1.125rem, 0.6vw + 0.875rem, 1.5rem); --text-lead: clamp(1.0625rem, 0.35vw + 0.95rem, 1.3125rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-reveal: 900ms;
   --color-error: oklch(66% 0.2 27); --color-success: oklch(70% 0.14 150);
@@ -30,9 +30,11 @@
   /* Teintes à essayer : couleurs des échantillons et de la voiture 3D */
   --c-rouge: #C8000C; --c-orange: #E4570A; --c-vert: #1C7A4E; --c-bleu: #2B55E6; --c-blanc: #ECEDEF; --c-gris: #8A919C; --c-anthracite: #4B5059; --c-noir: #17181B;
 
-  --font-display: "Montserrat", "Montserrat secours", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Archivo secours", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", "Inter secours", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-body);
   --radius-card: 4px; --radius-field: 2px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
-  --tracking-display: -0.01em;
+  --tracking-display: 0em;
+  /* Titres : Archivo élargie, droite et demi-grasse, dans l'esprit du lettrage des marques automobiles */
+  --display-weight: 600; --display-stretch: 125%;
 }

@@ -11,9 +11,9 @@
 .page-head__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap-columns); align-items: center; }
 /* Le titre ne se coupe jamais au milieu d'un mot : sa taille est plafonnée par la largeur de sa colonne
    (100cqi), divisée par --mot, la largeur du mot le plus long du titre en em (marge de droite comprise).
-   7 suffit pour PROTECTION et ESTHÉTIQUE ; un titre au mot plus long fixe --mot sur son h1 (voir Réalisations). */
+   8.7 suffit pour PROTECTION et ESTHÉTIQUE ; un titre au mot plus long fixe --mot sur son h1 (voir Réalisations). */
 .page-head :has(> h1.display) { container-type: inline-size; }
-.page-head h1 { font-size: min(clamp(3rem, 5vw + 1rem, 6rem), 100cqi / var(--mot, 7)); padding-right: 0.12em; }
+.page-head h1 { font-size: min(clamp(2.5rem, 4.2vw + 0.8rem, 5rem), 100cqi / var(--mot, 8.7)); padding-right: 0.12em; }
 .page-head__lede { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-ink-2); max-width: 30rem; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xl); }
 .page-head > .filet { position: absolute; inset: auto 0 0; }
@@ -225,7 +225,7 @@
 }
 
 /* Titre de la page contact : colonne plus étroite, le mot DEMANDER doit tenir sur une ligne */
-.page-head .contact__intro h1 { font-size: min(clamp(2.5rem, 2.6vw + 1rem, 4.5rem), 100cqi / var(--mot, 7)); }
+.page-head .contact__intro h1 { font-size: min(clamp(2.25rem, 2.2vw + 0.9rem, 3.75rem), 100cqi / var(--mot, 7.7)); }
 
 /* Formulaire de devis : piège à robots, erreurs, envoi, confirmation */
 .form .form__piege { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
