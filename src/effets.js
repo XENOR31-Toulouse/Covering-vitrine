@@ -346,7 +346,7 @@ document.querySelectorAll(".slot.map").forEach((m) => {
 
 // ---------- De la teinte essayée au devis : le lien suit la finition, et pré-remplit le formulaire ----------
 const teintes = document.querySelector(".teintes");
-const homeForm = document.querySelector("#contact [data-form]");
+const homeForm = document.querySelector("#contact [data-express]");
 if (teintes && homeForm) {
   const NOMS = { brillant: "brillant", mat: "mat", satine: "satiné", metallise: "métallisé", chrome: "chrome", carbone: "carbone" };
   const link = document.createElement("a");
@@ -369,18 +369,25 @@ if (teintes && homeForm) {
   };
   new MutationObserver(sync).observe(teintes, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
   sync();
+  // Le clic coche Covering dans la 1re étape du devis et garde la teinte essayée, transmise à la page Contact
+  const projet = homeForm.querySelector("[data-express-projet]");
+  const rappel = document.createElement("p");
+  rappel.className = "da__teinte";
+  rappel.hidden = true;
+  homeForm.querySelector("[data-prestations]").after(rappel);
   link.addEventListener("click", () => {
-    const { prestation, projet, nom } = homeForm.elements;
-    if (prestation) prestation.value = "covering";
+    const box = homeForm.querySelector('input[name="prestation"][value="covering"]');
+    box.checked = true;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
     const partiel = teintes.querySelector("[data-top]")?.getAttribute("aria-pressed") === "true";
     const line = `Covering ${current}${partiel ? ", toit et rétros en noir brillant" : ""}.`;
-    // on n'écrase jamais ce que le visiteur a tapé lui-même
-    if (projet && (!projet.value.trim() || projet.value === projet.dataset.auto)) { projet.value = line; projet.dataset.auto = line; }
-    [prestation, projet].forEach((el) => {
-      const f = el?.closest(".field");
-      if (f) { f.classList.remove("is-prefilled"); void f.offsetWidth; f.classList.add("is-prefilled"); }
-    });
-    setTimeout(() => nom?.focus({ preventScroll: true }), 900);
+    projet.value = line;
+    projet.disabled = false;
+    rappel.textContent = `Teinte essayée : ${line}`;
+    rappel.hidden = false;
+    const groupe = box.closest(".field");
+    groupe.classList.remove("is-prefilled"); void groupe.offsetWidth; groupe.classList.add("is-prefilled");
+    setTimeout(() => homeForm.elements.vehicule?.focus({ preventScroll: true }), 900);
   });
 }
 
@@ -403,7 +410,7 @@ if (callbar) {
       entries.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target)));
       update();
     });
-    document.querySelectorAll("[data-showroom], [data-page-head], [data-form], .footer").forEach((el) => io.observe(el));
+    document.querySelectorAll("[data-showroom], [data-page-head], [data-form], [data-express], .footer").forEach((el) => io.observe(el));
     addEventListener("scroll", update, { passive: true });
   }
 }

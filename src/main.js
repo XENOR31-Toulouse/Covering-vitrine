@@ -207,6 +207,20 @@ if (form) {
   if (etapes.length) {
     form.classList.add("form--js");
     montrer(0, false);
+    // Réponses reprises de l'accueil (1re étape) ou d'une page prestation : ?vehicule=…&prestation=covering&etape=2
+    const params = new URLSearchParams(location.search);
+    params.getAll("prestation").forEach((p) => {
+      const box = form.querySelector(`input[name="prestations[]"][value="${CSS.escape(p)}"]`);
+      if (box) box.checked = true;
+    });
+    ["vehicule", "annee", "projet"].forEach((n) => { const v = params.get(n)?.trim(); if (v && form.elements[n]) form.elements[n].value = v.slice(0, 1000); });
+    const etape1 = etapes[0];
+    const complete = form.elements.vehicule?.value.trim() && etape1.querySelector("[data-prestations] input:checked")
+      && (!form.elements.annee?.value.trim() || /^(19|20)\d{2}$/.test(form.elements.annee.value.trim()));
+    if (params.get("etape") === "2" && complete) {
+      montrer(1, false);
+      etapes[1].querySelector(".etape__titre")?.focus({ preventScroll: true });
+    }
     form.addEventListener("click", (e) => {
       if (e.target.closest("[data-retour]")) montrer(Math.max(0, etape - 1));
       else if (e.target.closest("[data-suivant]")) {
@@ -306,6 +320,68 @@ if (form) {
 }
 function escapeHtml(s) { return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); }
 
+// ---------- Accueil : mosaïque des réalisations, filtrée par prestation ----------
+const mosaique = document.querySelector("[data-mosaique]");
+const mFiltres = document.querySelector("[data-mosaique-filtres]");
+if (mosaique && mFiltres) {
+  mFiltres.hidden = false;
+  const items = [...mosaique.children];
+  const tout = document.querySelector("[data-mosaique-tout]");
+  const texte = tout.textContent;
+  const statut = document.createElement("p");
+  statut.className = "visually-hidden";
+  statut.setAttribute("aria-live", "polite");
+  mosaique.after(statut);
+  const buttons = [...mFiltres.querySelectorAll("[data-filter]")];
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    const key = b.dataset.filter;
+    buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const shown = items.filter((li) => {
+      const ok = key === "tout" || li.dataset.cat === key;
+      li.hidden = !ok;
+      li.classList.remove("is-une");
+      return ok;
+    });
+    shown[0]?.classList.add("is-une"); // la première affichée prend la grande place
+    mosaique.dataset.n = String(shown.length);
+    mosaique.scrollLeft = 0;
+    tout.href = key === "tout" ? "/realisations/" : `/realisations/?filtre=${key}`;
+    tout.textContent = key === "tout" ? texte : `Toutes les réalisations : ${b.textContent.trim().toLowerCase()}`;
+    statut.textContent = `${shown.length} réalisation${shown.length > 1 ? "s" : ""} affichée${shown.length > 1 ? "s" : ""}.`;
+  }));
+}
+
+// ---------- Accueil : 1re étape du devis, vérifiée ici ; la suite s'ouvre sur la page Contact ----------
+const express = document.querySelector("[data-express]");
+if (express) {
+  const { vehicule, annee } = express.elements;
+  const groupe = express.querySelector("[data-prestations]");
+  const marquer = (el, msg) => {
+    if (el.matches("fieldset")) el.toggleAttribute("data-invalid", !!msg);
+    else el.setAttribute("aria-invalid", String(!!msg));
+    const line = document.getElementById(el.getAttribute("aria-describedby"));
+    if (line) line.textContent = msg ? `Erreur : ${msg}` : "";
+  };
+  express.addEventListener("submit", (e) => {
+    const pb = [];
+    if (!vehicule.value.trim()) pb.push([vehicule, vehicule.dataset.requis]);
+    if (annee.value.trim() && !/^(19|20)\d{2}$/.test(annee.value.trim())) pb.push([annee, "l’année s’écrit sur quatre chiffres, par exemple 2021."]);
+    if (!groupe.querySelector("input:checked")) pb.push([groupe, "choisissez au moins une prestation."]);
+    [vehicule, annee, groupe].forEach((el) => marquer(el, ""));
+    pb.forEach(([el, msg]) => marquer(el, msg));
+    if (!pb.length) return;
+    e.preventDefault();
+    const first = pb[0][0];
+    (first.matches("fieldset") ? first.querySelector("input") : first).focus();
+  });
+  const reprendre = (e) => {
+    const el = e.target.closest("fieldset[data-invalid]") || (e.target.getAttribute("aria-invalid") === "true" ? e.target : null);
+    if (el && (!el.matches("fieldset") || el.querySelector("input:checked"))) marquer(el, "");
+  };
+  express.addEventListener("input", reprendre);
+  express.addEventListener("change", reprendre);
+}
+
 // ---------- Réalisations : filtre par prestation, gardé dans l'adresse (?filtre=covering) ----------
 const filters = document.querySelector("[data-filters]");
 const works = document.querySelector("[data-works]");
@@ -329,12 +405,6 @@ if (filters && works) {
   apply(new URLSearchParams(location.search).get("filtre") || "tout", false);
 }
 
-// ---------- Contact : prestation déjà cochée quand on arrive d'une page prestation ----------
-const wanted = new URLSearchParams(location.search).get("prestation");
-if (form && wanted) {
-  const box = form.querySelector(`input[name="prestations[]"][value="${CSS.escape(wanted)}"]`);
-  if (box) box.checked = true;
-}
 const photos = document.querySelector("[data-photos]");
 if (photos) {
   const label = document.querySelector("[data-photos-label]");
