@@ -57,14 +57,15 @@ html.avec-intro.fx-premium .page-head h1[data-shown] .w__i { animation-delay: 24
 .fx-premium .suite::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.12) 48%, rgb(200 215 255 / 0.08) 52%, transparent 60%) no-repeat 160% 0 / 300% 100%; }
 .fx-premium .suite:is(:hover, :focus-visible)::before { animation: fx-reflet 1400ms cubic-bezier(0.45, 0, 0.25, 1) both; }
 
-/* ---------- Réalisations : les photos apparaissent en fondu, sans volet, sans zoom, sans inclinaison à la souris ---------- */
-.fx-premium .work figure { transform: none; }
-.js-motion.fx-premium .work figure[data-wipe] { clip-path: none; opacity: 0; translate: 0 16px; transition: opacity 900ms var(--ease-out) calc(var(--i, 0) * 90ms), translate 900ms var(--ease-out) calc(var(--i, 0) * 90ms); }
-.js-motion.fx-premium .work figure[data-wipe] img { scale: 1; }
-.js-motion.fx-premium .work figure[data-wipe][data-shown] { opacity: 1; translate: 0 0; }
+/* ---------- Photos et cadres (réalisations, atelier, carte du contact) : un fondu, sans volet, sans zoom, sans inclinaison à la souris ----------
+   Seules les grandes photos d'en-tête et des formules gardent leur découverte en biais. */
+.fx-premium :is(.work figure, .shot) { transform: none; }
+.js-motion.fx-premium [data-wipe]:not(.page-head__media, .option__media) { clip-path: none; opacity: 0; translate: 0 16px; transition: opacity 900ms var(--ease-out) calc(var(--i, 0) * 90ms), translate 900ms var(--ease-out) calc(var(--i, 0) * 90ms); }
+.js-motion.fx-premium [data-wipe]:not(.page-head__media, .option__media) img { scale: 1; }
+.js-motion.fx-premium [data-wipe][data-shown]:not(.page-head__media, .option__media) { opacity: 1; translate: 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .js-motion.fx-premium .work figure[data-wipe] { opacity: 1; translate: none; transition: none; }
+  .js-motion.fx-premium [data-wipe]:not(.page-head__media, .option__media) { opacity: 1; translate: none; transition: none; }
   .js-motion.fx-premium .page-head h1 .w__i { color: inherit; background: none; animation: none; }
   .js-motion.fx-premium :is(.page-head__media, .option__media)[data-wipe]::before, .js-motion.fx-premium :is(.page-head__media, .option__media)[data-wipe]::after, .fx-premium .suite::before { display: none; }
   .js-motion.fx-premium .page-head h1::after { transform: none; box-shadow: none; background-size: 0% 100%, auto; transition: none; }
