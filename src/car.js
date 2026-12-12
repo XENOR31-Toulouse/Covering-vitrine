@@ -784,11 +784,11 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   };
   const setState = (s, color, finish) => { s.color.copy(colorOf(color)); s.params.copy(paramsOf(finish)); s.fx.copy(fxOf(finish)); };
   function tourStates() {
-    // la voiture arrive dans sa peinture d'origine, un anthracite brillant (la poussière de l'étape esthétique s'y voit,
-    // ce qui n'est pas le cas sur un blanc, que l'éclairage du studio sature), et le covering pose la teinte choisie
-    // en haut de page. Si c'est justement une teinte sombre qui a été choisie, elle part d'un blanc : il faut que ça se voie.
+    // la voiture arrive dans sa peinture d'origine, un bleu brillant : sous la poussière de l'étape esthétique il passe
+    // à un bleu pâle, et le nettoyage lui rend sa couleur, ce qui se voit de loin. Le covering pose ensuite la teinte
+    // choisie en haut de page ; si c'est justement le bleu, la voiture part d'un rouge, pour que le changement se voie.
     setState(A, current.color, current.finish);
-    setState(O, current.color === "anthracite" || current.color === "noir" ? "blanc" : "anthracite", "brillant");
+    setState(O, current.color === "bleu" ? "rouge" : "bleu", "brillant");
     // film de protection : même teinte, même finition. Plus elle est vernie, plus le vernis gagne en profondeur
     // et en netteté ; un mat reste mat.
     const gloss = A.params.z;
