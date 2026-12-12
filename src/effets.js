@@ -354,7 +354,8 @@ if (teintes && homeForm) {
   link.href = "#contact";
   link.innerHTML = `<span>Un devis pour ce <b>rouge brillant</b>&nbsp;?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
   (teintes.querySelector(".teintes__hint") ?? teintes.lastElementChild).after(link);
-  const word = link.querySelector("b");
+  // le lien du haut de page et le bouton de la finale de la visite
+  const liens = [link, ...document.querySelectorAll("[data-devis-teinte]")];
   const pressed = (attr) => teintes.querySelector(`[${attr}][aria-pressed="true"]`);
   let current = "rouge brillant";
   const sync = () => {
@@ -363,9 +364,12 @@ if (teintes && homeForm) {
     const name = `${couleur.textContent.trim().toLowerCase()} ${NOMS[finition.dataset.finish] ?? finition.dataset.finish}`;
     if (name === current) return;
     current = name;
-    word.previousSibling.nodeValue = /^[aeiou]/.test(name) ? "Un devis pour cet " : "Un devis pour ce "; // cet orange, cet anthracite
-    word.textContent = name;
-    word.classList.remove("is-new"); void word.offsetWidth; word.classList.add("is-new");
+    liens.forEach((l) => {
+      const word = l.querySelector("b");
+      word.previousSibling.nodeValue = /^[aeiou]/.test(name) ? "Un devis pour cet " : "Un devis pour ce "; // cet orange, cet anthracite
+      word.textContent = name;
+      word.classList.remove("is-new"); void word.offsetWidth; word.classList.add("is-new");
+    });
   };
   new MutationObserver(sync).observe(teintes, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
   sync();
@@ -375,7 +379,7 @@ if (teintes && homeForm) {
   rappel.className = "da__teinte";
   rappel.hidden = true;
   homeForm.querySelector("[data-prestations]").after(rappel);
-  link.addEventListener("click", () => {
+  liens.forEach((l) => l.addEventListener("click", () => {
     const box = homeForm.querySelector('input[name="prestation"][value="covering"]');
     box.checked = true;
     box.dispatchEvent(new Event("change", { bubbles: true }));
@@ -388,7 +392,7 @@ if (teintes && homeForm) {
     const groupe = box.closest(".field");
     groupe.classList.remove("is-prefilled"); void groupe.offsetWidth; groupe.classList.add("is-prefilled");
     setTimeout(() => homeForm.elements.vehicule?.focus({ preventScroll: true }), 900);
-  });
+  }));
 }
 
 // ---------- Barre du bas sur téléphone : appeler, demander un devis ----------

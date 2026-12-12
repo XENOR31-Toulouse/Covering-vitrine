@@ -19,14 +19,21 @@
     <!-- Showroom : la voiture en 3D reste à l'écran. En haut, on essaie les finitions ;
          plus bas, chaque prestation se pose sur la voiture au fil du défilement. -->
     <div class="showroom" data-showroom data-3d="loading" data-step="0">
-      <div class="showroom__stage" aria-hidden="true">
-        <canvas class="hero__canvas" data-canvas></canvas>
-        <ol class="rail">
-          <li>Covering</li>
-          <li>Film de protection</li>
-          <li>Vitres teintées</li>
-          <li>Esthétique</li>
-        </ol>
+      <!-- Navigation de la visite : en bas à droite sur ordinateur, en barre sous le menu sur téléphone -->
+      <nav class="visite" aria-label="Visite de l’atelier" data-visite>
+        <div class="visite__inner">
+          <p class="visite__compte" aria-hidden="true"><span data-visite-compte>01 / 04</span> <span data-visite-nom>Esthétique</span></p>
+          <ol class="visite__etapes">
+            <li><a href="#etape-esthetique"><span>01</span> Esthétique</a></li>
+            <li><a href="#etape-covering"><span>02</span> Covering</a></li>
+            <li><a href="#etape-film"><span>03</span> Film de protection</a></li>
+            <li><a href="#etape-vitres"><span>04</span> Vitres teintées</a></li>
+          </ol>
+          <a class="visite__passer" href="#suite">Passer la visite <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a>
+        </div>
+      </nav>
+      <div class="showroom__stage">
+        <canvas class="hero__canvas" data-canvas aria-hidden="true"></canvas>
       </div>
 
       <section class="hero" id="haut" data-hero aria-labelledby="hero-titre">
@@ -43,7 +50,8 @@
               <a class="link hero__link" href="#realisations">Voir les réalisations</a>
             </div>
             <fieldset class="teintes" id="finitions">
-              <legend>Essayez une couleur, puis une finition</legend>
+              <legend class="visually-hidden">Essayez une couleur, puis une finition</legend>
+              <p class="teintes__etat" data-teinte-etat>Essayez une couleur, puis une finition</p>
               <div class="teintes__row teintes__row--couleurs">
                 <button type="button" class="couleur" data-color="rouge" aria-pressed="false" title="Rouge" style="--swatch: var(--c-rouge)"><span class="visually-hidden">Rouge</span></button>
                 <button type="button" class="couleur" data-color="orange" aria-pressed="false" title="Orange" style="--swatch: var(--c-orange)"><span class="visually-hidden">Orange</span></button>
@@ -67,47 +75,49 @@
             </fieldset>
           </div>
         </div>
+        <p class="hero__visite">Défilez&nbsp;: votre <b data-teinte-nom>rouge brillant</b> passe à l’atelier <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></p>
       </section>
 
       <section class="tour" id="prestations" aria-labelledby="prestations-titre">
         <h2 class="visually-hidden" id="prestations-titre">Nos prestations</h2>
-        <article class="tour__step" data-step>
+        <article class="tour__step" id="etape-esthetique" data-step>
           <div class="container">
             <div class="tour__card" data-reveal>
-              <p class="tour__num"><span>01</span> Covering</p>
+              <p class="tour__num"><span>01</span> Esthétique</p>
+              <h3 class="display tour__title">L’éclat du<br>premier jour.</h3>
+              <p class="tour__text">Lavage, décontamination, polissage et traitement céramique&nbsp;: la peinture retrouve sa profondeur et ses reflets.</p>
+              <a class="link tour__link" href="/prestations/esthetique/">Découvrir l’esthétique</a>
+            </div>
+          </div>
+        </article>
+        <article class="tour__step" id="etape-covering" data-step>
+          <div class="container">
+            <div class="tour__card" data-reveal>
+              <p class="tour__num"><span>02</span> Covering</p>
               <h3 class="display tour__title">Changez<br>de peau.</h3>
               <p class="tour__text">Un film coloré posé sur la peinture d’origine&nbsp;: mat, satiné, brillant, chrome. Changement intégral ou partiel, et la peinture reste protégée dessous.</p>
+              <p class="tour__teinte"><span class="tour__pastille" aria-hidden="true"></span><span>Votre <b data-teinte-nom>rouge brillant</b> se pose.</span> <a class="link" href="#haut">Changer de teinte</a></p>
               <a class="link tour__link" href="/prestations/covering/">Découvrir le covering</a>
             </div>
           </div>
         </article>
-        <article class="tour__step" data-step>
+        <article class="tour__step" id="etape-film" data-step>
           <div class="container">
             <div class="tour__card" data-reveal>
-              <p class="tour__num"><span>02</span> Film de protection</p>
+              <p class="tour__num"><span>03</span> Film de protection</p>
               <h3 class="display tour__title">Une armure<br>invisible.</h3>
               <p class="tour__text">Un film transparent contre les gravillons, les rayures et les UV. La teinte reste intacte, le vernis gagne en profondeur.</p>
               <a class="link tour__link" href="/prestations/film-de-protection/">Découvrir le film de protection</a>
             </div>
           </div>
         </article>
-        <article class="tour__step" data-step>
+        <article class="tour__step" id="etape-vitres" data-step>
           <div class="container">
             <div class="tour__card" data-reveal>
-              <p class="tour__num"><span>03</span> Vitres teintées</p>
+              <p class="tour__num"><span>04</span> Vitres teintées</p>
               <h3 class="display tour__title">L’ombre,<br>sur mesure.</h3>
               <p class="tour__text">Films homologués sur la lunette et les vitres arrière&nbsp;: moins de chaleur, plus d’intimité, une ligne plus nette.</p>
               <a class="link tour__link" href="/prestations/vitres-teintees/">Découvrir les vitres teintées</a>
-            </div>
-          </div>
-        </article>
-        <article class="tour__step" data-step>
-          <div class="container">
-            <div class="tour__card" data-reveal>
-              <p class="tour__num"><span>04</span> Esthétique</p>
-              <h3 class="display tour__title">L’éclat du<br>premier jour.</h3>
-              <p class="tour__text">Lavage, décontamination, polissage et traitement céramique&nbsp;: la peinture retrouve sa profondeur et ses reflets.</p>
-              <a class="link tour__link" href="/prestations/esthetique/">Découvrir l’esthétique</a>
             </div>
           </div>
         </article>
@@ -117,10 +127,10 @@
             <div class="tour__card" data-reveal>
               <p class="tour__num"><span>Et voilà</span></p>
               <h3 class="display tour__title">Prête à<br>reprendre la route.</h3>
-              <p class="tour__text">Covering, film de protection, vitres teintées et esthétique&nbsp;: tout se fait sous le même toit, à la main, avec le même soin.</p>
+              <p class="tour__text">Lustrée, habillée de <b data-teinte-nom>rouge brillant</b>, protégée, vitres teintées&nbsp;: voilà à quoi elle ressemblerait en sortant de l’atelier.</p>
               <div class="tour__actions">
-                <a class="btn btn--primary" href="/contact/">Demander un devis</a>
-                <a class="link" href="/realisations/">Voir les réalisations</a>
+                <a class="btn btn--primary" href="#contact" data-devis-teinte><span>Un devis pour ce <b>rouge brillant</b></span></a>
+                <a class="btn btn--ghost" href="#haut">Essayer une autre teinte</a>
               </div>
             </div>
           </div>
@@ -129,7 +139,7 @@
       <div class="filet" aria-hidden="true"></div>
     </div>
 
-    <section class="section manifeste" aria-label="Notre façon de travailler">
+    <section class="section manifeste" id="suite" aria-label="Notre façon de travailler">
       <div class="container">
         <p class="manifeste__text" data-scrub>Chaque film est posé à la main, dans notre atelier, sans sous-traitance.</p>
         <!-- Preuves : chiffres à fournir par le client. Sans chiffre confirmé, retirer la ligne plutôt que d'en inventer un. -->

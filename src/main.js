@@ -64,18 +64,28 @@ if (showroom && hero) {
   const teintes = showroom.querySelector(".teintes");
   const finishButtons = [...teintes.querySelectorAll("[data-finish]")];
   const colorButtons = [...teintes.querySelectorAll("[data-color]")];
-  const press = ({ color, finish }) => {
+  // La teinte en cours est nommée partout : en haut (démonstration ou choix du visiteur), dans la visite et à la finale
+  const NOMS = { brillant: "brillant", mat: "mat", satine: "satiné", metallise: "métallisé", chrome: "chrome", carbone: "carbone" };
+  const etat = teintes.querySelector("[data-teinte-etat]");
+  const press = ({ color, finish }, demo = false) => {
     colorButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.color === color)));
     finishButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.finish === finish)));
-    teintes.style.setProperty("--teinte", `var(--c-${color})`);
+    showroom.style.setProperty("--teinte", `var(--c-${color})`);
+    const couleur = colorButtons.find((b) => b.dataset.color === color)?.title.toLowerCase() ?? color;
+    const nom = `${couleur} ${NOMS[finish] ?? finish}`;
+    document.querySelectorAll("[data-teinte-nom]").forEach((el) => { el.textContent = nom; });
+    if (etat) etat.innerHTML = demo ? `Démonstration&nbsp;: <b>${nom}</b>. Choisissez la vôtre.` : `Votre teinte&nbsp;: <b>${nom}</b>`;
   };
-  press({ color: "rouge", finish: "brillant" });
+  press({ color: "rouge", finish: "brillant" }, !reducedMotion);
 
   // Avancement du parcours des prestations : 0 en haut de page, +1 par prestation traversée.
   // Une prestation commence quand son texte entre par le bas de l'écran (la caméra se place pendant qu'il monte),
   // et finit quand il repart : l'effet se joue donc pendant qu'il est ancré. Elle s'achève quand la suivante entre.
   const steps = [...showroom.querySelectorAll("[data-step]")].filter((el) => el !== showroom);
-  const railCount = showroom.querySelectorAll(".rail li").length; // les prestations ; la finale vient après
+  const visite = showroom.querySelector("[data-visite]");
+  const etapes = [...visite.querySelectorAll(".visite__etapes li")];
+  const railCount = etapes.length; // les prestations ; la finale vient après
+  const compte = visite.querySelector("[data-visite-compte]"), nomEtape = visite.querySelector("[data-visite-nom]");
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
   const progress = () => {
     const h = innerHeight;
@@ -89,10 +99,29 @@ if (showroom && hero) {
   let onProgress = () => {};
   const track = () => {
     const p = progress();
-    showroom.dataset.step = String(p > 0 ? Math.min(steps.length, Math.ceil(p)) : 0);
+    const k = p > 0 ? Math.min(steps.length, Math.ceil(p)) : 0;
+    showroom.dataset.step = String(k);
     showroom.style.setProperty("--tour", (Math.min(p, railCount) / railCount).toFixed(4));
+    // chaque étape de la navigation se remplit à son tour ; sur téléphone, le compte dit où l'on en est
+    etapes.forEach((li, i) => {
+      li.style.setProperty("--rempli", clamp01(p - i).toFixed(3));
+      const a = li.firstElementChild;
+      if (i + 1 === k) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
+    });
+    if (k > railCount) { compte.textContent = "Visite terminée"; nomEtape.textContent = ""; }
+    else if (k > 0) { compte.textContent = `0${k} / 0${railCount}`; nomEtape.textContent = etapes[k - 1].textContent.replace(/^\s*\d+\s*/, ""); }
     onProgress(p);
   };
+  // Un clic sur une étape y mène, l'effet déjà joué ; « Passer la visite » mène à la suite de la page
+  const aller = (top) => scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  visite.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href^='#']");
+    const cible = a && document.querySelector(a.getAttribute("href"));
+    if (!cible) return;
+    e.preventDefault();
+    const r = cible.getBoundingClientRect();
+    aller(cible.matches("[data-step]") ? scrollY + r.top - innerHeight + r.height * 0.9 : scrollY + r.top);
+  });
   addEventListener("scroll", track, { passive: true });
   addEventListener("resize", track);
   track();
@@ -111,7 +140,7 @@ if (showroom && hero) {
           // Démonstration : une teinte par finition, dans cet ordre
           const DEMO = [["rouge", "brillant"], ["anthracite", "mat"], ["gris", "satine"], ["bleu", "metallise"], ["blanc", "chrome"], ["noir", "carbone"]];
           let auto = !reducedMotion, timer = null, demo = 0;
-          const choose = (look) => { car.setLook(look); press(car.current); };
+          const choose = (look) => { car.setLook(look); press(car.current, auto); };
           const byHand = (look) => { auto = false; clearInterval(timer); choose(look); };
           // Intro : la voiture arrive en mat pendant que le studio s'allume, puis le rouge brillant se pose
           const first = { color: DEMO[0][0], finish: DEMO[0][1] };

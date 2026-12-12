@@ -67,7 +67,7 @@
 
 /* ---------- Haut de page ---------- */
 /* Showroom : la scène reste collée à l'écran pendant que le haut de page et les prestations défilent dessus */
-.showroom { position: relative; background: var(--color-paper); color: var(--color-ink); isolation: isolate; }
+.showroom { --teinte: var(--c-rouge); position: relative; background: var(--color-paper); color: var(--color-ink); isolation: isolate; }
 .showroom__stage { position: sticky; top: 0; height: 100svh; z-index: 0; background: var(--studio); overflow: hidden; }
 .showroom__stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--color-scrim) 0%, var(--color-scrim-0) 46%); }
 .hero__canvas { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1200ms var(--ease-out); touch-action: pan-y; cursor: grab; }
@@ -110,18 +110,42 @@
 .js-motion .tour__card[data-reveal][data-shown] { transform: none; }
 
 /* Repère du parcours, en bas à droite : la prestation en cours s'allume, le filet avance avec le défilement */
-.rail { position: absolute; right: var(--gutter); bottom: var(--space-xl); z-index: 1; display: flex; gap: var(--space-lg); margin: 0; padding: var(--space-sm) 0 0; list-style: none; font-size: var(--text-xs); color: var(--color-muted); opacity: 0; transition: opacity var(--dur-long) var(--ease-out); }
-.rail::before, .rail::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; }
-.rail::before { background: var(--color-rule); }
-.rail::after { background: var(--trico); transform-origin: left; transform: scaleX(var(--tour, 0)); }
-.rail li { transition: color var(--dur-short) var(--ease-out); }
-.showroom:not([data-step="0"]) .rail { opacity: 1; }
-.showroom[data-step="1"] .rail li:nth-child(1), .showroom[data-step="2"] .rail li:nth-child(2), .showroom[data-step="3"] .rail li:nth-child(3), .showroom[data-step="4"] .rail li:nth-child(4) { color: var(--color-ink); }
+/* Navigation de la visite : elle couvre tout le showroom et reste à l'écran tant qu'il défile, puis s'en va avec lui.
+   Sur ordinateur, les étapes en bas à droite (cliquables) et « Passer la visite » juste au-dessus. */
+.visite { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.visite__inner { position: sticky; top: 0; height: 100svh; }
+.visite__compte { display: none; }
+.visite__etapes { position: absolute; right: var(--gutter); bottom: var(--space-xl); display: flex; gap: var(--space-lg); margin: 0; padding: var(--space-sm) 0 0; list-style: none; font-size: var(--text-xs); opacity: 0; visibility: hidden; transition: opacity var(--dur-long) var(--ease-out), visibility 0s linear var(--dur-long); }
+.visite__etapes::before, .visite__etapes::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; }
+.visite__etapes::before { background: var(--color-rule); }
+.visite__etapes::after { background: var(--trico); transform-origin: left; transform: scaleX(var(--tour, 0)); }
+.visite__etapes a { display: inline-block; padding-block: var(--space-2xs); color: var(--color-muted); text-decoration: none; pointer-events: auto; transition: color var(--dur-short) var(--ease-out); }
+.visite__etapes a span { font-weight: 600; margin-right: 0.35em; }
+.visite__etapes a:hover, .visite__etapes a[aria-current] { color: var(--color-ink); }
+.visite__etapes a[aria-current] { background: linear-gradient(currentColor, currentColor) no-repeat left bottom / 100% 1px; }
+.showroom:not([data-step="0"]) .visite__etapes { opacity: 1; visibility: visible; transition-delay: 0s; }
 /* finale : les quatre prestations sont faites, toutes restent allumées */
-.showroom[data-step="5"] .rail li { color: var(--color-ink); }
+.showroom[data-step="5"] .visite__etapes a { color: var(--color-ink); }
+.visite__passer { position: absolute; right: var(--gutter); bottom: calc(var(--space-xl) + 3.25rem); display: inline-flex; align-items: center; gap: 0.4em; color: var(--color-ink-2); font-size: var(--text-xs); text-decoration: none; pointer-events: auto; transition: color var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.visite__passer:hover { color: var(--color-ink); }
+.visite__passer svg, .hero__visite svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.showroom[data-step="5"] .visite__passer { opacity: 0; visibility: hidden; }
+/* en bas du premier écran, la visite s'annonce avec la teinte en cours */
+.hero__visite { position: absolute; left: 50%; bottom: var(--space-xl); translate: -50% 0; display: flex; align-items: center; gap: 0.5em; margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; text-shadow: 0 0 24px rgb(2 2 2 / 0.8); }
+.hero__visite b { color: var(--color-ink); font-weight: 600; }
+.showroom:not([data-step="0"]) .hero__visite { opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.hero__visite svg { animation: visite-bas 1800ms var(--ease-out) infinite; }
+@keyframes visite-bas { 0%, 100% { transform: none; } 50% { transform: translateY(4px); } }
+/* étape Covering : c'est la teinte du visiteur qui se pose */
+.tour__teinte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-sm); margin-top: var(--space-lg); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-field-rule); border-radius: var(--radius-card); background: rgb(2 2 2 / 0.55); font-size: var(--text-sm); }
+.tour__teinte b { font-weight: 600; }
+.tour__pastille { flex: none; width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--teinte); }
+.tour__teinte .link { margin-left: auto; color: var(--color-ink-2); }
+.showroom[data-3d="off"] .hero__visite, .showroom[data-3d="off"] .tour__teinte, .showroom[data-3d="off"] .tour__step--finale .tour__actions .btn--ghost { display: none; }
 
-.teintes { --teinte: var(--c-rouge); margin: var(--space-2xl) 0 0; padding: 0; border: 0; min-width: 0; }
-.teintes legend { padding: 0; margin-bottom: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.teintes { margin: var(--space-2xl) 0 0; padding: 0; border: 0; min-width: 0; }
+.teintes__etat { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.teintes__etat b { color: var(--color-ink); font-weight: 600; }
 .teintes__row { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 /* Couleurs : de petits échantillons sans libellé, celui qui est choisi grossit et se souligne */
 .teintes__row--couleurs { margin-bottom: var(--space-xs); }
@@ -276,7 +300,23 @@
   .tour__title { font-size: var(--text-2xl); margin-top: var(--space-sm); }
   .tour__text { font-size: var(--text-md); margin-top: var(--space-sm); }
   .tour__link, .tour__actions { margin-top: var(--space-md); }
-  .rail { display: none; }
+  /* téléphone : la visite devient une barre sous le menu, quatre segments qui se remplissent */
+  .visite__inner { top: 72px; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--gutter); background: color-mix(in srgb, var(--color-paper) 86%, transparent); opacity: 0; visibility: hidden; transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short); }
+  .showroom:not([data-step="0"]) .visite__inner { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .visite__compte { display: block; margin: 0; font-size: var(--text-xs); font-weight: 600; }
+  .visite__compte [data-visite-nom] { margin-left: 0.4em; font-weight: 400; color: var(--color-ink-2); }
+  .visite__etapes { position: static; grid-column: 1 / -1; order: -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; opacity: 1; visibility: visible; }
+  .visite__etapes::before, .visite__etapes::after { content: none; }
+  .visite__etapes a { position: relative; display: block; height: 16px; padding: 0; font-size: 0; }
+  .visite__etapes a::before, .visite__etapes a::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 3px; border-radius: 2px; background: var(--color-rule); }
+  .visite__etapes a::after { background: var(--color-ink); transform-origin: left; transform: scaleX(var(--rempli, 0)); }
+  .visite__etapes a[aria-current] { background: none; }
+  .visite__passer { position: static; }
+  /* le nuancier remonte juste sous la voiture, au-dessus du titre */
+  .hero__text { display: flex; flex-direction: column; }
+  .teintes { order: -1; margin: 0 0 var(--space-xl); }
+  /* sur téléphone, la barre de visite s'affiche dès qu'on descend : elle tient lieu d'annonce */
+  .hero__visite { display: none; }
 
   .section__head { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); margin-bottom: var(--space-xl); }
   .section__head--split .link { justify-self: start; }

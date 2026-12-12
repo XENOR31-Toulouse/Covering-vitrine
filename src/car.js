@@ -1,7 +1,7 @@
 // Scène 3D de l'accueil : la voiture en studio.
 // En haut de page, on essaie les finitions (la teinte se pose de l'avant vers l'arrière).
-// Plus bas, la voiture reste à l'écran et chaque prestation se pose dessus au fil du défilement :
-// covering, film de protection, vitres teintées, puis la lumière du studio pour l'esthétique.
+// Plus bas, la voiture reste à l'écran et passe à l'atelier au fil du défilement, dans l'ordre des travaux :
+// esthétique (la préparation), covering, film de protection, vitres teintées.
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
@@ -50,10 +50,10 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // Selon la taille de l'écran, chaque cadrage est ensuite recentré et reculé si besoin (voir fit()).
 const POSES = [
   null,
+  { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
   { dist: 0.86, y: 1.5, ty: 0.42, rot: -1.05 }, // covering : trois quarts avant, le film court sur tout le flanc
   { dist: 0.62, y: 0.75, ty: 0.4, rot: -0.45 }, // film de protection : au ras de la face avant
   { dist: 0.74, y: 2.0, ty: 0.6, rot: 1.9 }, // vitres teintées : trois quarts arrière, en surplomb, sur la lunette et les vitres arrière
-  { dist: 0.8, y: 1.3, ty: 0.42, rot: 1.35 }, // esthétique : de profil, les reflets glissent sur le flanc
   // finale : la voiture se tourne vers nous, plan large un peu bas, comme une photo de catalogue. La caméra
   // passe d'abord par un gros plan sur le phare (voir applyTour). rot : l'angle du gros plan, la voiture
   // tournée de façon à ne laisser que le vide du studio derrière le texte ; fitRot : l'angle où elle
@@ -385,10 +385,10 @@ float weave = fx.y * (1.0 - smoothstep(1.3, 2.6, length(fwidth(vPos)) * uWeave))
 diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(0.016)), fx.y); // même en noir, la trame reste lisible
 diffuseColor.rgb *= mix(1.0, mix(0.45, 2.8, tw.x) * (0.45 + 0.55 * tw.y), weave);
 look.x = mix(look.x, mix(0.5, 0.2, tw.x), weave);
-// voile de poussière : la teinte grisaille par plaques, le vernis ne reflète plus
+// voile de poussière : la teinte grisaille par plaques, le vernis ne reflète plus (au-delà de 1, le voile s'épaissit)
 float dust = fx.w * (0.5 + 0.5 * (vnoise(vPos * 2.6) * 0.6 + vnoise(vPos * 11.0) * 0.4));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), dust * 0.45);
-look = mix(look, vec4(0.66, look.y * 0.35, 0.08, 0.6), dust);`)
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.29, 0.27), min(dust * 0.45, 0.85));
+look = mix(look, vec4(0.66, look.y * 0.35, 0.08, 0.6), min(dust, 1.0));`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = look.x;")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = look.y;")
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -812,10 +812,11 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   };
   const setState = (s, color, finish) => { s.color.copy(colorOf(color)); s.params.copy(paramsOf(finish)); s.fx.copy(fxOf(finish)); };
   function tourStates() {
-    // la voiture arrive dans sa peinture d'origine, un blanc brillant, et le covering pose la teinte choisie en
-    // haut de page. Si c'est justement un blanc qui a été choisi, elle part d'un anthracite : il faut que ça se voie.
+    // la voiture arrive dans sa peinture d'origine, un anthracite brillant (la poussière de l'étape esthétique s'y voit,
+    // ce qui n'est pas le cas sur un blanc, que l'éclairage du studio sature), et le covering pose la teinte choisie
+    // en haut de page. Si c'est justement une teinte sombre qui a été choisie, elle part d'un blanc : il faut que ça se voie.
     setState(A, current.color, current.finish);
-    setState(O, current.color === "blanc" ? "anthracite" : "blanc", "brillant");
+    setState(O, current.color === "anthracite" || current.color === "noir" ? "blanc" : "anthracite", "brillant");
     // film de protection : même teinte, même finition. Plus elle est vernie, plus le vernis gagne en profondeur
     // et en netteté ; un mat reste mat.
     const gloss = A.params.z;
@@ -867,19 +868,27 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     ringLevel.fill(1); studioDim = 0; look.f = 0;
     lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
     topTour = 1; steer = 0;
+    // esthétique : lustrage de la peinture d'origine, de l'arrière vers l'avant
+    const lustre = k === 1 ? smooth(clamp01((t - 0.5) / 0.4)) : 0;
     if (k === 1) {
-      // covering : le film essayé en haut de page se retire par où il était venu, la voiture retrouve sa
-      // peinture d'origine ; puis la teinte choisie se pose pour de bon. Le retrait attend un peu : sur
-      // téléphone, on fait défiler le haut de page pour atteindre les finitions, la teinte ne doit pas partir tout de suite
-      const off = smooth(clamp01((t - 0.2) / 0.2)), on = smooth(clamp01((t - 0.44) / 0.44));
-      if (off < 1) paint(O, A, 1 - off, 0.5, [1, 1, 1], 0.012); else paint(O, A, on, 1.5, [0.85, 0.9, 1.0], 0.012);
-      topTour = off < 1 ? 1 - off : on;
+      // la voiture arrive à l'atelier : le film essayé en haut de page se retire par où il était venu et laisse voir
+      // la peinture d'origine, ternie sous un voile de poussière ; puis un trait de lumière la lustre. Le retrait
+      // attend un peu : sur téléphone, on fait défiler le haut de page pour atteindre les finitions.
+      const off = smooth(clamp01((t - 0.2) / 0.2));
+      D.color.copy(O.color); D.params.copy(O.params); D.fx.copy(O.fx); D.fx.w = 1.4;
+      if (off < 1) paint(D, A, 1 - off, 0.5, [1, 1, 1], 0.012); else paint(O, D, 1 - lustre, 0.9, [1, 0.92, 0.8], 0.006);
+      topTour = 1 - off;
     }
     else if (k === 2) {
+      // covering : la teinte choisie en haut de page se pose pour de bon, toit noir compris s'il a été choisi
+      paint(O, A, e, 1.5, [0.85, 0.9, 1.0], 0.012);
+      topTour = e;
+    }
+    else if (k === 3) {
       // film de protection : le film se pose, puis les gravillons viennent s'y casser les dents
       paint(A, F, smooth(clamp01((t - 0.22) / 0.4)), 0.55, [0.6, 0.8, 1.0], 0.02); U.uPattern.value = 1;
     }
-    else if (k === 3) paint(F, F, 1, 0, [1, 1, 1], 0.012);
+    else if (k === 4) paint(F, F, 1, 0, [1, 1, 1], 0.012);
     else if (k === STEPS) {
       paint(F, F, 1, 0, [1, 1, 1], 0.012);
       // gros plan : la caméra se pose devant le phare le plus proche d'elle, le studio s'assombrit
@@ -899,18 +908,12 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       // et pour finir, les roues avant se braquent
       steer = smooth(clamp01((t - 0.78) / 0.18));
     }
-    else {
-      // esthétique : pendant que la caméra se place, la peinture se ternit sous un voile de poussière ;
-      // puis un trait de lumière repasse de l'arrière vers l'avant et lui rend sa profondeur
-      D.color.copy(F.color); D.params.copy(F.params); D.fx.copy(F.fx); D.fx.w = smooth(clamp01(t / 0.3));
-      paint(F, D, 1 - e, 0.9, [1, 0.92, 0.8], 0.006);
-    }
-    throwStones(k === 2 ? clamp01((t - 0.58) / 0.42) : 0);
-    G.uTint.value = k < 3 ? 0 : k === 3 ? e : 1;
-    // esthétique : les lumières du studio tournent autour de la voiture, et continuent leur course pendant la finale
-    envTour = k === 4 ? e * Math.PI * 1.2 : k === 5 ? Math.PI * (1.2 + 0.5 * e) : 0;
+    throwStones(k === 3 ? clamp01((t - 0.58) / 0.42) : 0);
+    G.uTint.value = k < 4 ? 0 : k === 4 ? e : 1;
+    // esthétique : les lumières du studio font un tour complet pendant le lustrage ; à la finale, elles repartent
+    envTour = k === 1 ? lustre * Math.PI * 2 : k === 5 ? Math.PI * 1.7 * e : 0;
     // finale : l'allumage des phares éblouit un instant
-    exposureBoost = k === 4 ? Math.sin(Math.PI * e) * 0.2 : k === 5 ? lamps.flash * 0.18 : 0;
+    exposureBoost = k === 1 ? Math.sin(Math.PI * lustre) * 0.2 : k === 5 ? lamps.flash * 0.18 : 0;
   }
   function scrub(value) {
     pTarget = Math.min(STEPS, Math.max(0, value));
