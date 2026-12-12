@@ -407,24 +407,3 @@ if (callbar) {
     addEventListener("scroll", update, { passive: true });
   }
 }
-
-// ---------- Prestation suivante : au clic, la photo du volet devient l'en-tête de la page d'arrivée ----------
-const suite = document.querySelector("[data-suite]");
-if (suite) {
-  const photo = suite.querySelector("img");
-  const enTetes = () => document.querySelectorAll(".page-head__media");
-  let parti = false;
-  suite.addEventListener("click", () => { parti = true; });
-  // juste avant de quitter la page : c'est la photo du volet, et non celle du haut, qui fait le voyage
-  addEventListener("pageswap", (e) => {
-    if (!parti || !e.viewTransition) return;
-    enTetes().forEach((m) => { m.style.viewTransitionName = "none"; });
-    photo.style.viewTransitionName = "visuel";
-  });
-  // retour en arrière : la page retrouve son état normal
-  addEventListener("pageshow", () => {
-    parti = false;
-    enTetes().forEach((m) => m.style.removeProperty("view-transition-name"));
-    photo.style.removeProperty("view-transition-name");
-  });
-}

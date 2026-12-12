@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" class="fx-premium">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
   <!-- @nav covering -->
 
   <main id="contenu">
-    <section class="page-head" data-page-head aria-labelledby="page-titre">
+    <section class="page-head page-head--affiche" data-page-head aria-labelledby="page-titre">
       <div class="container page-head__grid">
         <div>
           <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page">Covering</span></nav>
@@ -26,7 +26,7 @@
             <a class="btn btn--ghost" href="#variantes">Voir les finitions</a>
           </div>
         </div>
-        <figure class="page-head__media"><img src="/photos/pose-vinyle.jpg" alt="Film de covering posé à la raclette sur une aile, en gros plan" width="1125" height="2000" fetchpriority="high"></figure>
+        <figure class="page-head__media" style="--cadrage: 78% 60%"><img src="/photos/aventador-mat.jpg" alt="Supercar noire en covering mat, de nuit, traînées de lumière derrière" width="1600" height="964" fetchpriority="high"></figure>
       </div>
       <div class="filet" aria-hidden="true"></div>
     </section>
@@ -69,6 +69,16 @@
           <li><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Contrôle de chaque jonction avec vous</li>
           <li><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Conseils d’entretien remis à la restitution</li>
         </ul>
+      </div>
+    </section>
+
+    <section class="plan plan--avant-apres" aria-label="Avant et après un covering">
+      <div class="plan__scene">
+        <img class="plan__photo" src="/photos/covering-vert.jpg" alt="Roadster après son covering vert pomme" width="1600" height="1160" loading="lazy" sizes="auto, 100vw">
+        <img class="plan__photo plan__avant" src="/photos/covering-vert-avant.jpg" alt="Le même roadster avant, dans son gris d’origine" width="1600" height="1160" loading="lazy" sizes="auto, 100vw">
+        <span class="plan__trait" aria-hidden="true"></span>
+        <p class="plan__etiquettes" aria-hidden="true"><span>Après</span><span>Avant</span></p>
+        <p class="container display plan__mot">Même voiture.<span>Autre caractère.</span></p>
       </div>
     </section>
 

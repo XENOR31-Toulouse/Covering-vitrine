@@ -42,7 +42,7 @@ const PRECHARGE = JSON.stringify({
 });
 
 const SUITE = [
-  { cle: "covering", titre: "Covering", accroche: "Une nouvelle teinte, sans toucher à la peinture d’origine.", photo: "pose-vinyle.jpg", w: 1125, h: 2000 },
+  { cle: "covering", titre: "Covering", accroche: "Une nouvelle teinte, sans toucher à la peinture d’origine.", photo: "aventador-mat.jpg", w: 1600, h: 964 },
   { cle: "film-de-protection", titre: "Film de protection", accroche: "Une armure invisible contre les gravillons et les rayures.", photo: "wiesmann-rouge.jpg", w: 2000, h: 1333 },
   { cle: "vitres-teintees", titre: "Vitres teintées", accroche: "Moins de chaleur, plus d’intimité, dans les limites de la loi.", photo: "911-route.jpg", w: 2000, h: 1500 },
   { cle: "esthetique", titre: "Esthétique", accroche: "Lavage, polissage et céramique : l’éclat du premier jour.", photo: "jaguar-verte.jpg", w: 2000, h: 1333 },
@@ -103,8 +103,7 @@ const fiche = (description) => {
 };
 // L'intro (le blason qui se trace) ne se joue qu'une fois par visite, et jamais en mouvement réduit.
 // Le script tourne avant le premier affichage, pour que la page n'apparaisse pas avant le voile.
-// Il note aussi l'arrivée par une transition de page (vt-arrivee), pour que la photo d'en-tête soit déjà ouverte.
-const INTRO = `<script>try{if(!sessionStorage.getItem("fc-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("avec-intro");sessionStorage.setItem("fc-intro","1")}}catch(e){}addEventListener("pagereveal",function(e){if(e.viewTransition)document.documentElement.classList.add("vt-arrivee")});</script>`;
+const INTRO = `<script>try{if(!sessionStorage.getItem("fc-intro")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("avec-intro");sessionStorage.setItem("fc-intro","1")}}catch(e){}</script>`;
 const head = () => ({
   name: "en-tete",
   transformIndexHtml: {

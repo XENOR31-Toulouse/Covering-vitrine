@@ -3,26 +3,13 @@
    Importé par styles.css, après pages.css.
    ===================================================================== */
 
-/* ---------- Passage d'une page à l'autre ----------
-   Le menu reste en place. L'ancienne page recule dans l'ombre, la nouvelle monte comme un rideau.
-   Entre deux pages intérieures, la photo d'en-tête glisse de l'une à l'autre, déjà ouverte. */
-html.vt-arrivee .page-head__media[data-wipe] { clip-path: inset(0 0 0 0 round var(--radius-card)); transition: none; }
-html.vt-arrivee .page-head__media[data-wipe] :is(img, canvas) { scale: 1; transition: none; }
-@view-transition { navigation: auto; }
+/* ---------- Passage d'une page à l'autre : aucune animation ----------
+   Les pages sont préparées d'avance par le navigateur : le changement est instantané, puis chaque page joue sa propre entrée.
+   Seule la photo agrandie des réalisations (dans la même page) garde un fondu. */
 .nav { view-transition-name: nav; }
-.page-head__media { view-transition-name: visuel; }
-::view-transition-old(root) { animation: vt-recul 640ms var(--ease-in-out) both; }
-::view-transition-new(root) { animation: vt-rideau 760ms var(--ease-out) 80ms both; }
-@keyframes vt-recul { to { transform: scale(0.94); filter: brightness(0.25); } }
-@keyframes vt-rideau { from { clip-path: inset(100% 0 0 0); transform: translateY(6vh); } to { clip-path: inset(0); transform: none; } }
-::view-transition-group(visuel) { animation-duration: 760ms; animation-timing-function: var(--ease-out); }
-/* une photo qui n'existe que d'un côté : elle suit le rideau au lieu de flotter au-dessus */
-::view-transition-new(visuel):only-child { animation: vt-monte 760ms var(--ease-out) 160ms both; }
-::view-transition-old(visuel):only-child { animation: vt-fondu 300ms var(--ease-in) both; }
-@keyframes vt-monte { from { opacity: 0; transform: translateY(8vh); } }
+@keyframes vt-fondu { to { opacity: 0; } }
 html.vt-photo::view-transition-old(root) { animation: vt-fondu 300ms var(--ease-out) both; }
 html.vt-photo::view-transition-new(root) { animation: vt-fondu 300ms var(--ease-out) both reverse; }
-@keyframes vt-fondu { to { opacity: 0; } }
 ::view-transition-group(photo) { animation-duration: 520ms; animation-timing-function: var(--ease-out); }
 
 /* ---------- Tracés qui se dessinent ---------- */
@@ -220,10 +207,11 @@ html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
 .field.is-prefilled :is(textarea, select) { animation: prerempli 1600ms var(--ease-out); }
 @keyframes prerempli { 0%, 30% { border-color: var(--color-ink); box-shadow: 0 0 0 4px rgb(255 255 255 / 0.12); } }
 
-/* ---------- Barre du bas sur téléphone : appeler, demander un devis ---------- */
+/* ---------- Barre du bas sur téléphone et tablette (menu replié) : appeler, demander un devis ---------- */
 .callbar { display: none; }
-@media (max-width: 47.99rem) {
+@media (max-width: 60rem) {
   .callbar {
+    max-width: 30rem; margin-inline: auto;
     position: fixed; left: var(--space-sm); right: var(--space-sm); bottom: calc(var(--space-sm) + env(safe-area-inset-bottom)); z-index: 40;
     display: flex; gap: var(--space-xs); padding: var(--space-xs); border: 1px solid var(--color-rule); border-radius: 14px;
     background: rgb(12 13 16 / 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -258,8 +246,7 @@ html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
 }
 
 /* ---------- Prestation suivante : un grand volet photo en bas de chaque page prestation ----------
-   Il s'ouvre pendant qu'on arrive dessus ; au clic, sa photo glisse jusqu'à l'en-tête de la page suivante
-   (effets.js lui donne le nom de transition « visuel » au moment de partir). */
+   Il s'ouvre pendant qu'on arrive dessus. */
 .suite { position: relative; isolation: isolate; overflow: clip; view-timeline: --suite block; display: grid; align-items: end; min-height: min(78svh, 720px); background: var(--color-paper); color: var(--color-ink); text-decoration: none; }
 .suite__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.85) brightness(0.6); transition: transform 1400ms var(--ease-out), filter 700ms var(--ease-out); }
 .suite::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--color-scrim) 0%, var(--color-scrim-0) 65%); pointer-events: none; }
@@ -273,7 +260,6 @@ html.avec-intro [data-page-head] .crumbs { transition-delay: 1250ms; }
 .suite:hover .suite__photo, .suite:focus-visible .suite__photo { transform: scale(1.04); filter: saturate(1) brightness(0.8); }
 .suite:hover .suite__go, .suite:focus-visible .suite__go { background: var(--color-ink); color: var(--color-on-light); translate: 8px 0; }
 .suite:focus-visible { outline-offset: -4px; }
-::view-transition-old(visuel), ::view-transition-new(visuel) { height: 100%; object-fit: cover; }
 @media (max-width: 40rem) {
   .suite { min-height: 68svh; }
   .suite__in { padding-bottom: calc(var(--space-2xl) + 88px); }
