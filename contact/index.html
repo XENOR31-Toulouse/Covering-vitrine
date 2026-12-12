@@ -15,54 +15,81 @@
   <!-- @nav contact -->
 
   <main id="contenu">
-    <section class="page-head" data-page-head aria-labelledby="page-titre">
-      <div class="container contact">
-        <div class="contact__intro">
-          <h1 class="display" id="page-titre">Demander un devis</h1>
-          <p class="page-head__lede">Décrivez votre véhicule et votre projet. On vous rappelle avec un devis détaillé et des propositions de teintes.</p>
-          <dl class="coords">
-            <div><dt>Téléphone</dt><dd>[à compléter]</dd></div>
-            <div><dt>E-mail</dt><dd>[à compléter]</dd></div>
-            <div><dt>Adresse</dt><dd>[adresse de l’atelier]</dd></div>
-            <div><dt>Horaires</dt><dd>[jours et heures d’ouverture]</dd></div>
-          </dl>
-          <div class="slot map" data-slot>
-            <span class="slot__cap">Carte&nbsp;: emplacement de l’atelier</span>
-          </div>
-        </div>
+    <section class="devis" data-page-head aria-labelledby="page-titre">
+      <figure class="devis__photo"><img src="/photos/studio-noire.jpg" alt="" width="2000" height="1333" fetchpriority="high" sizes="(max-width: 60rem) 100vw, 43vw"></figure>
+      <dl class="coords devis__coords">
+        <div><dt>Téléphone</dt><dd>[à compléter]</dd></div>
+        <div><dt>E-mail</dt><dd>[à compléter]</dd></div>
+        <div><dt>Adresse</dt><dd>[adresse de l’atelier]</dd></div>
+        <div><dt>Horaires</dt><dd>[jours et heures d’ouverture]</dd></div>
+      </dl>
+      <div class="devis__corps">
+        <h1 class="display" id="page-titre">Demander un devis</h1>
+        <p class="page-head__lede">Trois étapes, deux minutes. On vous rappelle avec un devis détaillé et des propositions de teintes.</p>
 
-        <form class="form" data-endpoint="/envoi-devis.php" data-form novalidate>
-          <div class="form__row">
-            <div class="field"><label for="f-nom">Nom</label><input id="f-nom" name="nom" autocomplete="name" required></div>
-            <div class="field"><label for="f-tel">Téléphone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" required></div>
-          </div>
-          <div class="form__row">
-            <div class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email"></div>
-            <div class="field"><label for="f-annee">Année du véhicule</label><input id="f-annee" name="annee" inputmode="numeric" maxlength="4" placeholder="2021"></div>
-          </div>
-          <div class="field"><label for="f-vehicule">Véhicule</label><input id="f-vehicule" name="vehicule" placeholder="Marque et modèle"></div>
-          <fieldset class="field field--group">
-            <legend>Prestations souhaitées</legend>
-            <div class="chips chips--form">
-              <label class="chip"><input type="checkbox" name="prestations[]" value="covering">Covering</label>
-              <label class="chip"><input type="checkbox" name="prestations[]" value="film-de-protection">Film de protection</label>
-              <label class="chip"><input type="checkbox" name="prestations[]" value="vitres-teintees">Vitres teintées</label>
-              <label class="chip"><input type="checkbox" name="prestations[]" value="esthetique">Esthétique</label>
+        <!-- Trois étapes : sans JavaScript, elles s'affichent toutes à la suite (main.js les présente une par une). -->
+        <form class="form form--etapes" data-endpoint="/envoi-devis.php" data-form data-etapes novalidate>
+          <ol class="etapes" aria-label="Étapes de la demande" data-etapes-suivi>
+            <li><span>01</span>Votre voiture</li>
+            <li><span>02</span>Photos</li>
+            <li><span>03</span>Vos coordonnées</li>
+          </ol>
+          <p class="form__resume" data-form-resume role="alert" hidden></p>
+
+          <fieldset class="etape" data-etape aria-labelledby="etape-1">
+            <h2 class="etape__titre" id="etape-1" tabindex="-1">Votre voiture</h2>
+            <div class="form__row">
+              <div class="field"><label for="f-vehicule">Marque et modèle</label><input id="f-vehicule" name="vehicule" placeholder="Ex. : Porsche 911 (997)" autocomplete="off" data-requis="indiquez la marque et le modèle." aria-describedby="e-vehicule"><p class="field__err" id="e-vehicule"></p></div>
+              <div class="field field--court"><label for="f-annee">Année</label><input id="f-annee" name="annee" inputmode="numeric" maxlength="4" placeholder="2021" aria-describedby="e-annee"><p class="field__err" id="e-annee"></p></div>
+            </div>
+            <fieldset class="field field--group" aria-describedby="e-prestations" data-prestations>
+              <legend>Ce qui vous intéresse <span>Plusieurs choix possibles</span></legend>
+              <div class="tuiles">
+                <label class="tuile"><input type="checkbox" name="prestations[]" value="covering"><img src="/photos/maserati-mat.jpg" alt="" width="1600" height="1066" loading="lazy" sizes="200px"><span class="tuile__nom">Covering</span><span class="tuile__case" aria-hidden="true"></span></label>
+                <label class="tuile"><input type="checkbox" name="prestations[]" value="film-de-protection"><img src="/photos/film-panamera.jpg" alt="" width="1600" height="1063" loading="lazy" sizes="200px"><span class="tuile__nom">Film de protection</span><span class="tuile__case" aria-hidden="true"></span></label>
+                <label class="tuile"><input type="checkbox" name="prestations[]" value="vitres-teintees"><img src="/photos/vitre-laterale.jpg" alt="" width="2000" height="1330" loading="lazy" sizes="200px"><span class="tuile__nom">Vitres teintées</span><span class="tuile__case" aria-hidden="true"></span></label>
+                <label class="tuile"><input type="checkbox" name="prestations[]" value="esthetique"><img src="/photos/jante-etrier.jpg" alt="" width="2000" height="1333" loading="lazy" sizes="200px"><span class="tuile__nom">Esthétique</span><span class="tuile__case" aria-hidden="true"></span></label>
+              </div>
+              <p class="field__err" id="e-prestations"></p>
+            </fieldset>
+            <div class="etape__actions"><button class="btn btn--primary" type="button" data-suivant>Continuer <span aria-hidden="true">→</span></button></div>
+          </fieldset>
+
+          <fieldset class="etape" data-etape aria-labelledby="etape-2">
+            <h2 class="etape__titre" id="etape-2" tabindex="-1">Ajoutez des photos du véhicule</h2>
+            <p class="etape__aide">Facultatif, mais on chiffre plus juste&nbsp;: une vue d’ensemble, les zones abîmées, les détails.</p>
+            <label class="dropzone">
+              <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple data-photos>
+              <svg class="dropzone__icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/></svg>
+              <strong>Glissez vos photos ici, ou parcourez vos fichiers</strong>
+              <span data-photos-label>JPG ou PNG, jusqu’à 5 photos</span>
+            </label>
+            <ul class="vignettes" role="list" data-vignettes></ul>
+            <div class="etape__actions">
+              <button class="btn btn--ghost" type="button" data-retour><span aria-hidden="true">←</span> Retour</button>
+              <button class="btn btn--primary" type="button" data-suivant>Continuer <span aria-hidden="true">→</span></button>
+              <button class="etape__passer" type="button" data-suivant>Passer cette étape</button>
             </div>
           </fieldset>
-          <div class="field"><label for="f-projet">Votre projet</label><textarea id="f-projet" name="projet" rows="4" placeholder="Teinte envisagée, délais, questions"></textarea></div>
-          <label class="dropzone">
-            <input type="file" name="photos[]" accept="image/jpeg,image/png" multiple data-photos>
-            <strong>Ajoutez des photos du véhicule</strong>
-            <span data-photos-label>JPG ou PNG, jusqu’à 5 photos</span>
-          </label>
-          <div class="form__piege" aria-hidden="true"><label for="f-site">Ne pas remplir ce champ</label><input id="f-site" name="site_web" tabindex="-1" autocomplete="off"></div>
-          <button class="btn btn--primary btn--block" type="submit">Envoyer la demande</button>
+
+          <fieldset class="etape" data-etape aria-labelledby="etape-3">
+            <h2 class="etape__titre" id="etape-3" tabindex="-1">Vos coordonnées</h2>
+            <div class="form__row">
+              <div class="field"><label for="f-nom">Nom</label><input id="f-nom" name="nom" autocomplete="name" required aria-describedby="e-nom"><p class="field__err" id="e-nom"></p></div>
+              <div class="field"><label for="f-tel">Téléphone</label><input id="f-tel" name="telephone" type="tel" autocomplete="tel" required aria-describedby="e-tel"><p class="field__err" id="e-tel"></p></div>
+            </div>
+            <div class="field"><label for="f-mail">E-mail</label><input id="f-mail" name="email" type="email" autocomplete="email" placeholder="Pour recevoir le devis par écrit" aria-describedby="e-mail"><p class="field__err" id="e-mail"></p></div>
+            <div class="field"><label for="f-projet">Votre projet</label><textarea id="f-projet" name="projet" rows="4" placeholder="Teinte envisagée, délais, questions"></textarea></div>
+            <div class="form__piege" aria-hidden="true"><label for="f-site">Ne pas remplir ce champ</label><input id="f-site" name="site_web" tabindex="-1" autocomplete="off"></div>
+            <p class="form__privacy">Vos coordonnées servent uniquement à vous rappeler. Voir nos <a href="/mentions-legales/#donnees">mentions légales</a>.</p>
+            <div class="etape__actions">
+              <button class="btn btn--ghost" type="button" data-retour><span aria-hidden="true">←</span> Retour</button>
+              <button class="btn btn--primary" type="submit">Envoyer la demande</button>
+            </div>
+          </fieldset>
           <p class="form__note" data-form-note aria-live="polite"></p>
-          <p class="form__privacy">Vos coordonnées servent uniquement à vous rappeler. Voir nos <a href="/mentions-legales/#donnees">mentions légales</a>.</p>
         </form>
       </div>
-      <div class="filet" aria-hidden="true"></div>
     </section>
   </main>
 

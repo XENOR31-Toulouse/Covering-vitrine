@@ -18,25 +18,40 @@
     <section class="page-head page-head--affiche" data-page-head aria-labelledby="page-titre">
       <div class="container page-head__grid">
         <div>
-          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page">Covering</span></nav>
+          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page"><span aria-hidden="true">01</span><span class="visually-hidden">Covering</span></span></nav>
           <h1 class="display" id="page-titre">Covering</h1>
           <p class="page-head__lede">Une nouvelle teinte pour toute la voiture ou quelques pièces, sans toucher à la peinture d’origine.</p>
           <div class="actions">
             <a class="btn btn--primary" href="/contact/?prestation=covering">Demander un devis</a>
             <a class="btn btn--ghost" href="#variantes">Voir les finitions</a>
           </div>
+          <nav class="index" aria-label="Les quatre prestations">
+            <ol>
+              <li><a href="/prestations/covering/" aria-current="page"><span>01</span>Covering</a></li>
+              <li><a href="/prestations/film-de-protection/"><span>02</span>Film de protection</a></li>
+              <li><a href="/prestations/vitres-teintees/"><span>03</span>Vitres teintées</a></li>
+              <li><a href="/prestations/esthetique/"><span>04</span>Esthétique</a></li>
+            </ol>
+          </nav>
         </div>
         <figure class="page-head__media" style="--cadrage: 78% 60%"><img src="/photos/aventador-mat.jpg" alt="Supercar noire en covering mat, de nuit, traînées de lumière derrière" width="1600" height="964" fetchpriority="high"></figure>
       </div>
       <div class="filet" aria-hidden="true"></div>
     </section>
 
-    <section class="section" aria-labelledby="options-titre">
+    <section class="section principe" aria-labelledby="principe-titre">
       <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="display display--section" id="options-titre">Intégral ou partiel</h2>
-          <p>Toute la carrosserie, ou seulement les éléments qui changent la silhouette.</p>
-        </div>
+        <h2 class="surtitre" id="principe-titre">Le principe</h2>
+        <p class="principe__phrase" data-reveal>Votre voiture change de couleur. Sa peinture, elle, reste dessous.</p>
+        <ul class="chiffres" role="list">
+          <li data-reveal><strong class="display">6</strong><span>finitions, du brillant au carbone, en dizaines de teintes</span></li>
+          <li data-reveal><strong class="display">2</strong><span>formules&nbsp;: toute la carrosserie, ou quelques pièces</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section chapitres" aria-label="Intégral ou partiel">
+      <div class="container">
         <ul class="options" role="list">
           <li class="option" data-reveal>
             <div class="option__media"><img src="/photos/wiesmann-bleue.jpg" alt="Roadster bleu exposé, carrosserie d’une seule teinte" width="2000" height="1125" loading="lazy"></div>
@@ -55,6 +70,7 @@
     <section class="section section--alt" aria-labelledby="inclus-titre">
       <div class="container included">
         <div data-reveal>
+          <p class="surtitre">Le devis</p>
           <h2 class="display display--section" id="inclus-titre">Ce qui est compris</h2>
           <p class="included__lede">Le prix du devis comprend toute la préparation&nbsp;: pas de supplément découvert à la restitution.</p>
           <dl class="facts">

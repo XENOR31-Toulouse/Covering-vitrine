@@ -18,25 +18,40 @@
     <section class="page-head page-head--affiche" data-page-head aria-labelledby="page-titre">
       <div class="container page-head__grid">
         <div>
-          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page">Esthétique</span></nav>
+          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page"><span aria-hidden="true">04</span><span class="visually-hidden">Esthétique</span></span></nav>
           <h1 class="display" id="page-titre">Esthétique</h1>
           <p class="page-head__lede">Lavage en profondeur, polissage et céramique&nbsp;: la voiture retrouve l’éclat de sa sortie d’usine.</p>
           <div class="actions">
             <a class="btn btn--primary" href="/contact/?prestation=esthetique">Demander un devis</a>
             <a class="btn btn--ghost" href="/realisations/?filtre=esthetique">Voir les réalisations</a>
           </div>
+          <nav class="index" aria-label="Les quatre prestations">
+            <ol>
+              <li><a href="/prestations/covering/"><span>01</span>Covering</a></li>
+              <li><a href="/prestations/film-de-protection/"><span>02</span>Film de protection</a></li>
+              <li><a href="/prestations/vitres-teintees/"><span>03</span>Vitres teintées</a></li>
+              <li><a href="/prestations/esthetique/" aria-current="page"><span>04</span>Esthétique</a></li>
+            </ol>
+          </nav>
         </div>
         <figure class="page-head__media"><img src="/photos/jaguar-verte.jpg" alt="Carrosserie verte polie, reflets nets" width="2000" height="1333" fetchpriority="high"></figure>
       </div>
       <div class="filet" aria-hidden="true"></div>
     </section>
 
-    <section class="section" aria-labelledby="options-titre">
+    <section class="section principe" aria-labelledby="principe-titre">
       <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="display display--section" id="options-titre">Extérieur et intérieur</h2>
-          <p>La carrosserie retrouve sa brillance, l’habitacle sa propreté.</p>
-        </div>
+        <h2 class="surtitre" id="principe-titre">Le principe</h2>
+        <p class="principe__phrase" data-reveal>La carrosserie retrouve sa brillance, l’habitacle sa propreté.</p>
+        <ul class="chiffres" role="list">
+          <li data-reveal><strong class="display">3</strong><span>niveaux de soin, du lavage complet à la céramique</span></li>
+          <li data-reveal><strong class="display">Dedans</strong><span>et dehors&nbsp;: la carrosserie et l’habitacle</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section chapitres" aria-label="Extérieur et intérieur">
+      <div class="container">
         <ul class="options" role="list">
           <li class="option" data-reveal>
             <div class="option__media"><img src="/photos/feu-brillant.jpg" alt="Feu arrière et carrosserie brillante après polissage" width="2000" height="1333" loading="lazy"></div>
@@ -55,6 +70,7 @@
     <section class="section section--alt" aria-labelledby="inclus-titre">
       <div class="container included">
         <div data-reveal>
+          <p class="surtitre">Le devis</p>
           <h2 class="display display--section" id="inclus-titre">Ce qui est compris</h2>
           <p class="included__lede">Chaque formule est adaptée à l’état de la voiture, vu ensemble avant de commencer.</p>
           <dl class="facts">

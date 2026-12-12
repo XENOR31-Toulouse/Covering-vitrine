@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr" class="fx-premium">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[Modèle], covering, Frenchy Cover</title>
+  <meta name="description" content="Une réalisation de l’atelier Frenchy Cover : covering intégral, avant et après, étapes de la pose.">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  <!-- @nav realisations -->
+
+  <!-- Fiche d'une réalisation : modèle à dupliquer pour chaque chantier (textes et photos entre crochets à fournir). -->
+  <main id="contenu">
+    <section class="page-head page-head--affiche" data-page-head aria-labelledby="page-titre">
+      <div class="container page-head__grid">
+        <div>
+          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/realisations/">Réalisations</a><span aria-hidden="true">/</span><span aria-current="page">Covering</span></nav>
+          <h1 class="display" id="page-titre">[Modèle]</h1>
+          <p class="page-head__lede">Covering intégral, [teinte] mat. [Une phrase sur ce qui rend ce projet particulier.]</p>
+          <div class="actions">
+            <a class="btn btn--primary" href="/contact/?prestation=covering">Le même pour ma voiture</a>
+            <a class="btn btn--ghost" href="/realisations/">Toutes les réalisations</a>
+          </div>
+        </div>
+        <figure class="page-head__media" style="--cadrage: 50% 60%"><img src="/photos/covering-vert.jpg" alt="Roadster en covering vert, vu de trois quarts avant" width="1600" height="1160" fetchpriority="high"></figure>
+      </div>
+      <div class="filet" aria-hidden="true"></div>
+    </section>
+
+    <section class="section section--alt fiche" aria-label="La fiche du projet">
+      <div class="container">
+        <dl class="fiche__liste">
+          <div><dt>Prestation</dt><dd>Covering intégral</dd></div>
+          <div><dt>Teinte et finition</dt><dd>[teinte], mat</dd></div>
+          <div><dt>Atelier</dt><dd>[x] jours</dd></div>
+          <div><dt>Année du véhicule</dt><dd>[année]</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="projet-titre">
+      <div class="container projet">
+        <div data-reveal>
+          <p class="surtitre">Le projet</p>
+          <h2 class="display display--section" id="projet-titre">Ce qu’on a fait</h2>
+          <p class="projet__texte">[En quelques lignes&nbsp;: l’état de départ, le choix de la teinte, les pièces démontées, les points délicats de la pose.]</p>
+        </div>
+        <div class="compare" data-compare style="--pos: 50%" data-reveal>
+          <img class="compare__img" src="/photos/covering-vert-avant.jpg" alt="Avant : le roadster dans sa teinte d’origine" width="1600" height="1160" loading="lazy" sizes="auto, (max-width: 60rem) 100vw, 56vw">
+          <img class="compare__img compare__img--after" src="/photos/covering-vert.jpg" alt="Après : le même roadster en vert" width="1600" height="1160" loading="lazy" sizes="auto, (max-width: 60rem) 100vw, 56vw">
+          <span class="compare__tag compare__tag--before" aria-hidden="true">Avant</span>
+          <span class="compare__tag compare__tag--after" aria-hidden="true">Après</span>
+          <span class="compare__handle" aria-hidden="true"></span>
+          <label class="visually-hidden" for="compare-range">Position du curseur avant, après</label>
+          <input class="compare__range" id="compare-range" type="range" min="0" max="100" value="50" step="0.5">
+        </div>
+      </div>
+    </section>
+
+    <section class="section galerie-projet" aria-label="Photos du chantier">
+      <div class="container">
+        <div class="galerie" data-reveal>
+          <figure class="galerie__grande"><img src="/photos/pose-vinyle.jpg" alt="Film posé à la raclette sur une aile" width="1125" height="2000" loading="lazy" sizes="auto, (max-width: 60rem) 100vw, 33vw"></figure>
+          <div class="slot" data-slot><span class="slot__cap">Photo&nbsp;: détail d’une jonction</span></div>
+          <div class="slot" data-slot><span class="slot__cap">Photo&nbsp;: remise des clés</span></div>
+          <div class="slot galerie__haute" data-slot><span class="slot__cap">Photo&nbsp;: vue de trois quarts</span></div>
+        </div>
+        <p class="note">Photos du chantier à fournir&nbsp;: une pose en cours, des détails et la restitution.</p>
+      </div>
+    </section>
+
+    <section class="section section--alt" aria-labelledby="cta-titre">
+      <div class="container cta-band" data-reveal>
+        <svg class="shield" viewBox="0 0 100 116" aria-hidden="true">
+          <defs>
+            <linearGradient id="cta-trico" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#2B55E6"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1000F"/></linearGradient>
+            <linearGradient id="cta-chrome" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6B717C"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#6B717C"/></linearGradient>
+          </defs>
+          <path d="M1 55 V28 L50 1 L99 28 V55" stroke="url(#cta-trico)"/>
+          <path d="M5 88 L50 115 L95 88" stroke="url(#cta-chrome)"/>
+        </svg>
+        <div>
+          <h2 class="display" id="cta-titre">Le même pour votre voiture&nbsp;?</h2>
+          <p>Montrez-nous le modèle, on vous propose les teintes qui lui iront.</p>
+        </div>
+        <a class="btn btn--primary" href="/contact/?prestation=covering">Demander un devis</a>
+      </div>
+    </section>
+
+    <a class="suite" href="/realisations/">
+      <img class="suite__photo" src="/photos/maserati-mat.jpg" alt="" width="1600" height="1066" loading="lazy" sizes="auto, 100vw">
+      <span class="container suite__in">
+        <span class="suite__label">Toutes les réalisations</span>
+        <span class="display suite__title">Réalisations</span>
+        <span class="suite__text">13 voitures, photographiées à la restitution.</span>
+        <span class="suite__go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </span>
+    </a>
+  </main>
+
+  <!-- @footer realisations -->
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

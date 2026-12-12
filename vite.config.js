@@ -16,6 +16,7 @@ const pages = {
   vitres: "prestations/vitres-teintees/index.html",
   esthetique: "prestations/esthetique/index.html",
   realisations: "realisations/index.html",
+  projet: "realisations/exemple-covering/index.html",
   atelier: "atelier/index.html",
   contact: "contact/index.html",
   mentions: "mentions-legales/index.html",

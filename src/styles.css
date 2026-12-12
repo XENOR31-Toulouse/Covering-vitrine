@@ -15,6 +15,7 @@
 @import url("./pages.css");
 @import url("./effets.css");
 @import url("./premium.css");
+@import url("./editorial.css");
 
 /* ---------- Chrome ---------- */
 .skip { position: absolute; left: var(--space-md); top: -100px; z-index: var(--z-modal); padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-on-light); }

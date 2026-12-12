@@ -18,25 +18,40 @@
     <section class="page-head page-head--affiche" data-page-head aria-labelledby="page-titre">
       <div class="container page-head__grid">
         <div>
-          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page">Film de protection</span></nav>
+          <nav class="crumbs" aria-label="Fil d’Ariane"><a href="/#prestations">Prestations</a><span aria-hidden="true">/</span><span aria-current="page"><span aria-hidden="true">02</span><span class="visually-hidden">Film de protection</span></span></nav>
           <h1 class="display" id="page-titre">Film de protection</h1>
           <p class="page-head__lede">Un film transparent qui encaisse les gravillons et les rayures à la place de votre peinture.</p>
           <div class="actions">
             <a class="btn btn--primary" href="/contact/?prestation=film-de-protection">Demander un devis</a>
             <a class="btn btn--ghost" href="/realisations/?filtre=film-de-protection">Voir les réalisations</a>
           </div>
+          <nav class="index" aria-label="Les quatre prestations">
+            <ol>
+              <li><a href="/prestations/covering/"><span>01</span>Covering</a></li>
+              <li><a href="/prestations/film-de-protection/" aria-current="page"><span>02</span>Film de protection</a></li>
+              <li><a href="/prestations/vitres-teintees/"><span>03</span>Vitres teintées</a></li>
+              <li><a href="/prestations/esthetique/"><span>04</span>Esthétique</a></li>
+            </ol>
+          </nav>
         </div>
-        <figure class="page-head__media" data-impact><img src="/photos/wiesmann-rouge.jpg" alt="Face avant rouge brillante, reflets nets sur le capot" width="2000" height="1333" fetchpriority="high"></figure>
+        <figure style="--eclat: 0.55" class="page-head__media" data-impact><img src="/photos/wiesmann-rouge.jpg" alt="Face avant rouge brillante, reflets nets sur le capot" width="2000" height="1333" fetchpriority="high"></figure>
       </div>
       <div class="filet" aria-hidden="true"></div>
     </section>
 
-    <section class="section" aria-labelledby="options-titre">
+    <section class="section principe" aria-labelledby="principe-titre">
       <div class="container">
-        <div class="section__head" data-reveal>
-          <h2 class="display display--section" id="options-titre">Face avant ou intégral</h2>
-          <p>On protège les zones qui prennent les impacts, ou toute la carrosserie.</p>
-        </div>
+        <h2 class="surtitre" id="principe-titre">Le principe</h2>
+        <p class="principe__phrase" data-reveal>Les gravillons tapent le film. Votre peinture, elle, ne voit rien.</p>
+        <ul class="chiffres" role="list">
+          <li data-reveal><strong class="display">Face avant</strong><span>ou carrosserie entière, selon la route que fait la voiture</span></li>
+          <li data-reveal><strong class="display">Invisible</strong><span>une fois posé, on ne le voit qu’en cherchant les bords de près</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section chapitres" aria-label="Face avant ou intégral">
+      <div class="container">
         <ul class="options" role="list">
           <li class="option" data-reveal>
             <div class="option__media"><img src="/photos/film-panamera.jpg" alt="Face avant argent avec étrier jaune, sous un film transparent" width="1600" height="1063" loading="lazy"></div>
@@ -55,6 +70,7 @@
     <section class="section section--alt" aria-labelledby="inclus-titre">
       <div class="container included">
         <div data-reveal>
+          <p class="surtitre">Le devis</p>
           <h2 class="display display--section" id="inclus-titre">Ce qui est compris</h2>
           <p class="included__lede">Le film ne se pose que sur une peinture propre&nbsp;: la préparation fait partie du travail.</p>
           <dl class="facts">

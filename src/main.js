@@ -156,6 +156,65 @@ if (form) {
   const label = submit.textContent;
   const openedAt = Date.now();
   const say = (text, error = false) => { note.textContent = text; note.toggleAttribute("data-error", error); };
+  // Message d'erreur sous le champ (s'il a sa ligne prévue, aria-describedby) ; la page d'accueil n'en a pas
+  const errLine = (el) => document.getElementById((el.getAttribute("aria-describedby") || "").split(" ")[0]);
+  const erreur = (el, msg) => {
+    el.setAttribute(el.matches("fieldset") ? "data-invalid" : "aria-invalid", "true");
+    const line = errLine(el);
+    if (line?.classList.contains("field__err")) line.textContent = msg ? `Erreur : ${msg}` : "";
+  };
+  const effacer = (el) => {
+    if (el.matches("fieldset")) el.removeAttribute("data-invalid"); else el.setAttribute("aria-invalid", "false");
+    const line = errLine(el);
+    if (line?.classList.contains("field__err")) line.textContent = "";
+  };
+
+  // Devis en trois étapes (page Contact) : une étape à la fois, chacune vérifiée avant de passer à la suivante
+  const etapes = form.hasAttribute("data-etapes") ? [...form.querySelectorAll("[data-etape]")] : [];
+  const suivi = [...form.querySelectorAll("[data-etapes-suivi] li")];
+  const resume = form.querySelector("[data-form-resume]");
+  const NOMBRES = ["une", "deux", "trois", "quatre"];
+  let etape = 0;
+  const montrer = (i, focus = true) => {
+    etape = i;
+    etapes.forEach((fs, k) => { fs.hidden = k !== i; });
+    suivi.forEach((li, k) => {
+      li.toggleAttribute("data-fait", k < i);
+      if (k === i) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+    if (resume) resume.hidden = true;
+    say("");
+    if (!focus) return;
+    etapes[i].querySelector(".etape__titre")?.focus({ preventScroll: true });
+    const top = form.getBoundingClientRect().top;
+    if (top < 90) scrollBy({ top: top - 110, behavior: reducedMotion ? "auto" : "smooth" });
+  };
+  const valider = (i) => {
+    const fs = etapes[i], pb = [];
+    fs.querySelectorAll("[data-requis]").forEach((el) => { if (!el.value.trim()) pb.push([el, el.dataset.requis]); });
+    const annee = fs.querySelector("[name=annee]");
+    if (annee?.value.trim() && !/^(19|20)\d{2}$/.test(annee.value.trim())) pb.push([annee, "l’année s’écrit sur quatre chiffres, par exemple 2021."]);
+    const groupe = fs.querySelector("[data-prestations]");
+    if (groupe && !groupe.querySelector("input:checked")) pb.push([groupe, "choisissez au moins une prestation."]);
+    pb.forEach(([el, msg]) => erreur(el, msg));
+    if (!pb.length) return true;
+    resume.textContent = `Il manque ${NOMBRES[pb.length - 1] ?? pb.length} information${pb.length > 1 ? "s" : ""} pour continuer.`;
+    resume.hidden = false;
+    const first = pb[0][0];
+    (first.matches("fieldset") ? first.querySelector("input") : first).focus();
+    return false;
+  };
+  if (etapes.length) {
+    form.classList.add("form--js");
+    montrer(0, false);
+    form.addEventListener("click", (e) => {
+      if (e.target.closest("[data-retour]")) montrer(Math.max(0, etape - 1));
+      else if (e.target.closest("[data-suivant]")) {
+        const passer = e.target.closest(".etape__passer");
+        if (passer || valider(etape)) montrer(Math.min(etapes.length - 1, etape + 1));
+      }
+    });
+  }
 
   // Ce qu'on peut vérifier avant d'envoyer ; le serveur revérifie tout
   const check = () => {
@@ -166,6 +225,10 @@ if (form) {
     if (tel.value.trim() && !/^[0-9+().\s-]{6,30}$/.test(tel.value.trim())) mark(tel, true);
     const mail = form.elements.email;
     if (mail) mark(mail, !!mail.value.trim() && !mail.checkValidity());
+    const nom = form.elements.nom;
+    if (nom.getAttribute("aria-invalid") === "true") erreur(nom, "indiquez votre nom.");
+    if (tel.getAttribute("aria-invalid") === "true") erreur(tel, tel.value.trim() ? "ce numéro semble incomplet." : "indiquez un numéro pour qu’on vous rappelle.");
+    if (mail?.getAttribute("aria-invalid") === "true") erreur(mail, "vérifiez l’adresse e-mail.");
     if (first) {
       first.focus();
       return first === mail ? "Vérifiez l’adresse e-mail." : "Indiquez au moins votre nom et un numéro de téléphone valide.";
@@ -177,11 +240,24 @@ if (form) {
     if (files.reduce((t, f) => t + f.size, 0) > TOTAL_MAX) return "Les photos dépassent 20 Mo au total.";
     return "";
   };
-  form.addEventListener("input", (e) => { if (e.target.getAttribute("aria-invalid") === "true") e.target.setAttribute("aria-invalid", "false"); });
+  const reprendre = (e) => {
+    const t = e.target;
+    if (t.getAttribute("aria-invalid") === "true") effacer(t);
+    const groupe = t.closest("fieldset[data-invalid]");
+    if (groupe && t.checked) effacer(groupe);
+    if (resume && !form.querySelector("[aria-invalid='true'], [data-invalid]")) resume.hidden = true;
+  };
+  form.addEventListener("input", reprendre);
+  form.addEventListener("change", reprendre);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (form.hasAttribute("aria-busy")) return;
+    // Entrée dans un champ d'une étape intermédiaire : on passe à l'étape suivante, on n'envoie pas
+    if (etapes.length && etape < etapes.length - 1) {
+      if (valider(etape)) montrer(etape + 1);
+      return;
+    }
     const problem = check();
     if (problem) return say(problem, true);
     const data = new FormData(form);
@@ -193,6 +269,16 @@ if (form) {
       box.setAttribute("tabindex", "-1");
       box.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`
         + (demo ? `<p class="form__demo">Site de démonstration&nbsp;: cette demande n’a été envoyée à personne.</p>` : "");
+      if (etapes.length) {
+        const prestations = [...form.querySelectorAll("[name='prestations[]']:checked")].map((c) => c.closest("label").textContent.trim());
+        const n = data.getAll("photos[]").filter((p) => p.size > 0).length;
+        const vehicule = [data.get("vehicule")?.trim(), data.get("annee")?.trim()].filter(Boolean).join(", ");
+        const ligne = (k, v) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`;
+        box.classList.add("form__done--etapes");
+        box.querySelector("h3").outerHTML = `<h2 class="display">Demande envoyée</h2>`;
+        box.insertAdjacentHTML("beforeend", `<dl class="recap">${ligne("Véhicule", vehicule || "Non précisé")}${ligne("Prestations", prestations.join(", ") || "Non précisé")}${ligne("Photos", n ? `${n} ajoutée${n > 1 ? "s" : ""}` : "Aucune")}${ligne("Rappel au", data.get("telephone").trim())}</dl>
+          <div class="actions"><a class="btn btn--primary" href="/">Retour à l’accueil</a><a class="btn btn--ghost" href="/realisations/">Voir les réalisations</a></div>`);
+      }
       form.replaceChildren(box);
       box.focus();
     };
@@ -253,9 +339,43 @@ const photos = document.querySelector("[data-photos]");
 if (photos) {
   const label = document.querySelector("[data-photos-label]");
   const initial = label.textContent;
-  photos.addEventListener("change", () => {
+  const liste = document.querySelector("[data-vignettes]");
+  const majLabel = () => {
     const n = photos.files.length;
     label.textContent = n === 0 ? initial : n > 5 ? `${n} photos choisies : 5 au maximum` : `${n} photo${n > 1 ? "s" : ""} choisie${n > 1 ? "s" : ""}`;
+  };
+  // Page Contact : on peut ajouter des photos en plusieurs fois, et retirer celles en trop
+  let choisies = [];
+  const vignettes = () => {
+    liste.querySelectorAll("img").forEach((img) => URL.revokeObjectURL(img.src));
+    liste.replaceChildren(...choisies.map((f, i) => {
+      const li = document.createElement("li");
+      li.className = "vignette";
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      img.alt = "";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "vignette__retirer";
+      b.setAttribute("aria-label", `Retirer ${f.name}`);
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+      b.addEventListener("click", () => { choisies.splice(i, 1); poser(); photos.focus(); });
+      li.append(img, b);
+      return li;
+    }));
+  };
+  const poser = () => {
+    const dt = new DataTransfer();
+    choisies.forEach((f) => dt.items.add(f));
+    photos.files = dt.files;
+    majLabel();
+    vignettes();
+  };
+  photos.addEventListener("change", () => {
+    if (!liste || typeof DataTransfer !== "function") return majLabel();
+    const nouvelles = [...photos.files].filter((f) => !choisies.some((c) => c.name === f.name && c.size === f.size));
+    choisies = [...choisies, ...nouvelles];
+    poser();
   });
 }
 
