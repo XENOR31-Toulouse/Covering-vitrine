@@ -318,15 +318,6 @@ void main() { float a = pow(max(1.0 - abs(length(vP) - uR) / ${RING_HALO.toFixed
     uFill: { value: 2.5 },
     // carbone : nombre de mèches par mètre, réglé selon l'écran dans resize()
     uWeave: { value: 100 },
-    // covering partiel : le toit et les rétroviseurs. uTop : bord du film noir le long de la voiture, hauteur
-    // au-dessus de laquelle commence le toit, demi-largeur des portes (au-delà, ce sont les rétroviseurs), bas
-    // des rétroviseurs. uTopZ : le toit va de x à y le long de la voiture, les rétroviseurs de z à w.
-    // uTopF : l'antenne de toit (demi-largeur, hauteur de sa base, et de z à w le long de la voiture).
-    uTop: { value: new THREE.Vector4(-10, 10, 10, 10) }, uTopZ: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uTopF: { value: new THREE.Vector4(0, 10, 0, 0) },
-    // uTopM : au-dessus de la hauteur x, les portes rentrent vers les vitres, la limite des rétroviseurs les suit (pente y) ;
-    // haut des coques (z) : plus haut, c'est le pied du pare-brise, qui garde la teinte
-    uTopM: { value: new THREE.Vector3(10, 0, -10) },
     // film de protection : là où un gravillon touche la carrosserie (xyz) et l'âge de l'onde (w, de 0 à 1 ; éteinte sinon)
     uHit: { value: Array.from({ length: STONES }, () => new THREE.Vector4(0, 0, 0, -1)) },
   };
@@ -342,7 +333,7 @@ void main() { float a = pow(max(1.0 - abs(length(vP) - uR) / ${RING_HALO.toFixed
 varying float vAxis; varying vec3 vPos; varying vec3 vObjN;
 uniform vec3 uFromColor; uniform vec3 uToColor; uniform vec4 uFrom; uniform vec4 uTo; uniform vec4 uFromFx; uniform vec4 uToFx;
 uniform float uEdge; uniform float uSoft; uniform float uBand; uniform float uGlow; uniform vec3 uGlowColor; uniform float uPattern;
-uniform vec4 uTop; uniform vec4 uTopZ; uniform vec4 uTopF; uniform vec3 uTopM; uniform float uFill; uniform float uWeave;
+uniform float uFill; uniform float uWeave;
 uniform vec4 uHit[${STONES}];
 #define LIFT_GAMMA 0.72
 #define LIFT_GAIN 1.3
@@ -367,16 +358,6 @@ float side = smoothstep(uEdge - uSoft, uEdge + uSoft, vAxis);
 vec4 look = mix(uTo, uFrom, side);
 vec4 fx = mix(uToFx, uFromFx, side);
 diffuseColor.rgb = mix(uToColor, uFromColor, side);
-// covering partiel : le toit et les rétroviseurs en noir brillant. Le toit, c'est ce qui regarde vers le
-// haut au-dessus des vitres : les montants gardent la teinte, le film s'arrête là où la tôle plonge vers les côtés.
-float roof = step(uTopZ.x, vPos.z) * step(vPos.z, uTopZ.y) * step(uTop.y, vPos.y) * smoothstep(0.62, 0.72, normalize(vObjN).y);
-float mirrors = step(uTop.z - uTopM.y * max(0.0, vPos.y - uTopM.x), abs(vPos.x)) * step(uTop.w, vPos.y) * step(vPos.y, uTopM.z) * step(uTopZ.z, vPos.z) * step(vPos.z, uTopZ.w);
-float fin = step(abs(vPos.x), uTopF.x) * step(uTopF.y, vPos.y) * step(uTopF.z, vPos.z) * step(vPos.z, uTopF.w);
-float topZone = max(roof, max(mirrors, fin));
-float top = topZone * (1.0 - smoothstep(uTop.x - uSoft, uTop.x + uSoft, vAxis));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.004), top);
-look = mix(look, vec4(0.1, 0.0, 1.0, 0.03), top);
-fx.xyz *= 1.0 - top;
 // carbone : les mèches font à peine plus d'un pixel. Quatre lectures par pixel évitent le scintillement,
 // et la trame s'efface là où elle devient trop fine pour être dessinée (surfaces vues de biais).
 vec3 tri = pow(abs(normalize(vObjN)), vec3(4.0)); tri /= tri.x + tri.y + tri.z;
@@ -549,11 +530,6 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   U.uSoft.value = span * 0.008; U.uBand.value = span * 0.012;
   U.uEdge.value = axisMax + span;
   G.uRear.value = axisMax;
-  // covering partiel : repères du toit, des rétroviseurs et de l'antenne sur ce modèle (voir uTop, uTopZ, uTopF)
-  const TOP = { roof: 1.08, front: -1.03, rear: 1.63, side: 0.76, mirror: 0.83, mirrorFront: -0.76, mirrorRear: -0.44, mirrorLean: [0.89, 0.8, 0.995], fin: [0.08, 1.2, 0.9, 1.16] };
-  U.uTop.value.set(axisMin - span, TOP.roof, TOP.side, TOP.mirror);
-  U.uTopZ.value.set(TOP.front, TOP.rear, TOP.mirrorFront, TOP.mirrorRear);
-  U.uTopF.value.set(...TOP.fin); U.uTopM.value.set(...TOP.mirrorLean);
 
   // Ombre douce sous la voiture
   const shadowTex = (() => {
@@ -783,11 +759,6 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     wake();
   }
 
-  // ---------- Covering partiel : le toit et les rétroviseurs en noir brillant ----------
-  // Le film noir se pose de l'avant vers l'arrière, et se retire dans l'autre sens.
-  let top = false, topK = 0;
-  function setTop(on) { top = !!on; wake(); }
-
   // ---------- Parcours des prestations, piloté par le défilement ----------
   // p va de 0 (haut de page) à 5 (fin de la finale). Chaque étape occupe une unité :
   // la caméra rejoint sa pose sur la première moitié, l'effet se joue sur la suite.
@@ -838,7 +809,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     U.uEdge.value = axisMax + span; U.uGlow.value = 0;
     G.uTint.value = 0; envTour = 0; exposureBoost = 0; ringLevel.fill(1); studioDim = 0;
     look.f = 0; lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
-    topTour = 1; steer = 0;
+    steer = 0;
     throwStones(0);
     idleSince = performance.now();
   }
@@ -846,7 +817,6 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   // braquage des roues avant, de 0 (droites) à 1 : à la toute fin, elles se tournent pour montrer leurs jantes
   const STEER = 0.45;
   let steer = 0, steerNow = 0;
-  let topTour = 1; // covering partiel pendant le parcours : part du toit noir encore posée (il s'en va avec le film essayé)
   const ringLevel = RINGS.map(() => 1); // allumage de chaque anneau (ils s'éteignent pendant la finale)
   let studioDim = 0; // pénombre du studio : 0 plein éclairage, 1 la voiture n'est presque plus éclairée que par ses feux
   function applyTour(q) {
@@ -868,7 +838,7 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     const e = smooth(clamp01((t - 0.3) / 0.55));
     ringLevel.fill(1); studioDim = 0; look.f = 0;
     lamps.drl = lamps.beam = lamps.tail = lamps.flash = 0;
-    topTour = 0; steer = 0; // la visite se fait sans covering partiel
+    steer = 0;
     // esthétique : lustrage de la peinture d'origine, de l'arrière vers l'avant
     const lustre = k === 1 ? smooth(clamp01((t - 0.5) / 0.4)) : 0;
     if (k === 1) {
@@ -878,7 +848,6 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       const off = smooth(clamp01((t - 0.2) / 0.2));
       D.color.copy(O.color); D.params.copy(O.params); D.fx.copy(O.fx); D.fx.w = 1.4;
       if (off < 1) paint(D, A, 1 - off, 0.5, [1, 1, 1], 0.012); else paint(O, D, 1 - lustre, 0.9, [1, 0.92, 0.8], 0.006);
-      topTour = 1 - off;
     }
     else if (k === 2) {
       // covering : la teinte choisie en haut de page se pose pour de bon
@@ -1082,9 +1051,8 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
       if (!tour) enterTour();
       applyTour(p);
       turntable.rotation.y = look.rot;
-      if (topK === 1) U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * topTour;
     } else {
-      if (tour) { leaveTour(); U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * easeInOut(topK); }
+      if (tour) leaveTour();
       look.dist = 1; look.y = base.y; look.ty = fits[0].ty; look.pan = 0; look.zoom = fits[0].zoom;
       if (sweep) {
         const t = Math.min((now - sweep.t0) / sweep.dur, 1), k = easeInOut(t);
@@ -1099,12 +1067,6 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
     }
 
     if (steerNow !== steer) { steerNow = steer; for (const pivot of steerPivots) pivot.rotation.y = STEER * steer; }
-
-    if (topK !== (top ? 1 : 0)) {
-      topK = reducedMotion ? (top ? 1 : 0) : clamp01(topK + (top ? dt : -dt) / 1.2);
-      U.uTop.value.x = axisMin - span * 0.05 + span * 1.1 * easeInOut(topK);
-      moving = true;
-    }
 
     // allumage du studio au chargement : la lumière monte, la caméra s'approche
     let dolly = 0;
@@ -1145,5 +1107,5 @@ diffuseColor.a = max(diffuseColor.a, clamp(ringGlow, 0.0, 1.0));`);
   if (!reducedMotion) intro = performance.now();
   running = true; last = performance.now(); frame(last);
   onReady?.();
-  return { setLook, setTop, scrub, get current() { return current; }, get inTour() { return !!tour; } };
+  return { setLook, scrub, get current() { return current; }, get inTour() { return !!tour; } };
 }

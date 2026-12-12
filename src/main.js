@@ -147,13 +147,6 @@ if (showroom && hero) {
           if (reducedMotion) choose(first); else setTimeout(() => { if (auto) choose(first); }, 1300);
           colorButtons.forEach((b) => b.addEventListener("click", () => byHand({ color: b.dataset.color })));
           finishButtons.forEach((b) => b.addEventListener("click", () => byHand({ finish: b.dataset.finish })));
-          // Covering partiel : le toit et les rétroviseurs passent en noir brillant
-          const topButton = showroom.querySelector("[data-top]");
-          topButton?.addEventListener("click", () => {
-            const on = topButton.getAttribute("aria-pressed") !== "true";
-            topButton.setAttribute("aria-pressed", String(on));
-            car.setTop(on);
-          });
           // Tant qu'on ne touche à rien, les teintes défilent
           if (auto) timer = setInterval(() => {
             if (!auto || document.hidden || car.inTour || window.scrollY > innerHeight * 0.5) return;

@@ -383,8 +383,7 @@ if (teintes && homeForm) {
     const box = homeForm.querySelector('input[name="prestation"][value="covering"]');
     box.checked = true;
     box.dispatchEvent(new Event("change", { bubbles: true }));
-    const partiel = teintes.querySelector("[data-top]")?.getAttribute("aria-pressed") === "true";
-    const line = `Covering ${current}${partiel ? ", toit et rétros en noir brillant" : ""}.`;
+    const line = `Covering ${current}.`;
     projet.value = line;
     projet.disabled = false;
     rappel.textContent = `Teinte essayée : ${line}`;
