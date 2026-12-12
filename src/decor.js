@@ -36,9 +36,11 @@ const decor = (el, classe, texte) => {
   if (texte) s.textContent = texte;
   return s;
 };
-document.querySelectorAll("main > .section, main > .page-head").forEach((sec, i) => {
+// data-halo="aucun" : section intercalée sans halo, qui ne décale pas l'alternance des suivantes.
+let n = 0;
+document.querySelectorAll("main > .section, main > .page-head").forEach((sec) => {
   sec.classList.add("has-decor");
-  const cibles = [decor(sec, i % 2 ? "halo halo--b" : "halo")];
+  const cibles = sec.dataset.halo === "aucun" ? [] : [decor(sec, n++ % 2 ? "halo halo--b" : "halo")];
   const mot = sec.dataset.ghost || (sec.matches(".page-head") ? sec.querySelector("h1")?.textContent.trim() : "");
   if (mot) cibles.push(decor(sec, "ghost", mot));
   sec.prepend(...cibles);

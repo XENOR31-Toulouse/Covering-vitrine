@@ -223,3 +223,6 @@ fieldset[data-invalid] .tuile::after { border-color: var(--color-error); }
 }
 .form--etapes .btn { gap: 0.5em; }
 .form--etapes .form__row { align-items: start; }
+
+/* Halos des sections intérieures : ils débordent en hauteur au lieu d'être coupés net au bord de la section. */
+.fx-premium main > .has-decor:not(.page-head) { overflow: clip visible; }
