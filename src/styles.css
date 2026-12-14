@@ -1,11 +1,24 @@
-/* Hallmark · shape: showroom, la voiture d'abord puis le métier section par section · genre: editorial · theme: custom · job: book · idea: "on choisit une finition et on la voit se poser sur la voiture" · vibe: "noir de studio, chrome, tricolore en touche"
- * paper: #020202 · accent: #2B55E6 (filet et focus seulement) · display: Archivo élargie demi-grasse · body: Inter · hero: voiture 3D plein cadre à droite, titre chromé à gauche, finitions à essayer · nav: logo à gauche, liens et devis à droite, fond qui se pose au défilement · footer: logo, liens, crédits · imagery: la voiture en 3D, photos d'illustration en attendant celles du client · signature: la teinte qui balaie la carrosserie comme un film posé
- * axes: noir/capitales-élargies/tricolore · posture: stage · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: P, une vitrine reste une vitrine ; l'argument est montré plutôt que dit, par la finition qu'on essaie soi-même */
-/* Hallmark · waive 2b · rampe d’une seule teinte gris argent tirée de deux jetons, --color-chrome-hi et --color-chrome-lo, 40 et 41 passent · le chrome ne sert plus qu'au contour du bandeau défilant ; tous les titres sont en blanc uni */
+/* Hallmark · checked: 2026-12-14 · genre: editorial · scope: accueil et pages intérieures (prestations, réalisations, atelier, devis, mentions)
+ * floor: 0 FAIL hors showroom 3D (sloplint en compte 34 : 24 lus sur des pages qui lient /src/styles.css, 4 sur des cas vérifiés à la main, 54 et 56 dans le showroom) · fixed: 15 (48, 67, 54, 63, 34, 24a, 70, 11, 29, 41, F6, F8, F15, F23, F24) · kept: 66/66 liens, 11/11 champs · structural: 3 printed (48, 54 et 56 dans le showroom 3D, laissé tel quel)
+ * built: Hallmark · shape: showroom, la voiture d’abord puis le métier section par section · theme: custom · job: book · idea: "on choisit une finition et on la voit se poser sur la voiture" · vibe: "noir de studio, chrome, tricolore en touche"
+ * paper: #020202 · accent: #2B55E6 (filet et focus seulement) · display: Archivo élargie demi-grasse · body: Inter · hero: voiture 3D plein cadre à droite, titre chromé à gauche, finitions à essayer · nav: logo à gauche, liens et devis à droite, fond qui se pose au défilement · footer: logo, liens, crédits · imagery: la voiture en 3D, photos d’illustration en attendant celles du client · signature: la teinte qui balaie la carrosserie comme un film posé
+ * axes: noir/capitales-élargies/tricolore · posture: stage · contrast: pass · fold: pass · redesign: polish · v2.0.0 */
+/* Hallmark · pre-emit critique (build d’origine, accueil): P4 H5 E4 S5 R4 V4 · weakest: P, une vitrine reste une vitrine ; l’argument est montré plutôt que dit, par la finition qu’on essaie soi-même */
+/* Hallmark · waive 2b · rampes d’une seule teinte tirées de jetons, le gris argent (--color-chrome-hi, --color-chrome-lo) et le reflet bleuté (--color-glint, --color-white), 40 et 41 passent · le chrome ne sert qu’au contour du bandeau défilant ; sur les pages intérieures, le reflet traverse le titre une fois puis le titre se pose en blanc uni */
 /* Hallmark · waive 38iii · chaque span du titre est une ligne entière, toutes dans le même chrome, aucun mot coloré à part · découpe en lignes pour l’animation d’entrée */
 /* Hallmark · waive 38ii · tous les grands titres en capitales élargies, jamais un mot isolé · une largeur posée, dans l’esprit du lettrage des marques automobiles */
 /* Hallmark · waive 1 · titres d'étapes en Inter sous un numéro chromé · titres et numéros en blanc uni */
+/* Hallmark · dismissed 19 · le tiret et les guillemets des mentions légales sont dans les titres des œuvres créditées, recopiés tels que leurs auteurs les ont publiés */
+/* Hallmark · dismissed 62 · .impact__hint est visible au repos ; seul le script le masque, après le premier impact sur le film de protection */
+/* Hallmark · dismissed 56 · effets.css : la photo du devis, la galerie épinglée et le plan avant/après sont sur trois pages différentes, un seul élément collant par page */
+/* Hallmark · dismissed 10b · le retrait à gauche de l’index des prestations et des questions ne change pas la hauteur de la ligne */
+/* Hallmark · dismissed 28a · l’image paresseuse est le logo du pied de page, jamais le premier élément affiché */
+/* Hallmark · dismissed 41 · .pin__bar est un filet de 2px qui ne porte aucun texte */
+/* Hallmark · dismissed 25 · .manifeste__text est une phrase en capitales élargies, .suite__text une ou deux phrases courtes sous le titre du bandeau */
+/* Hallmark · dismissed F8 · une seule chorégraphie au défilement par page : le plan sur chaque prestation, le bandeau « suite » sur les réalisations ; le reflet des titres joue à l’apparition, pas au défilement */
+/* Hallmark · dismissed 23 · l’accent ne couvre qu’un filet de 2 à 3px : le volet tricolore des photos et le reflet du bouton principal au survol */
+/* Hallmark · answered F7 · photos d’en-tête, comparateurs et vignettes partagent le même cadre photo (rayon 4px, fond de chargement), les cartes et les formulaires ont le leur */
+/* Hallmark · dismissed 26b · :active et :disabled existent dans styles.css ; les pages qui lient /src/styles.css ne sont pas suivies par le linter */
 @import url("@fontsource-variable/archivo/wdth.css");
 @import url("@fontsource/inter/400.css");
 @import url("@fontsource/inter/500.css");
@@ -237,7 +250,7 @@
 .footer { background: var(--color-paper); color: var(--color-ink); }
 .footer__grid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--gap-columns); padding-block: var(--space-2xl); align-items: start; }
 .footer__logo { width: 120px; }
-.footer__links { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: var(--space-xs) var(--space-2xl); }
+.footer__links { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: var(--space-xs) var(--gap-columns); }
 .footer__links a { color: var(--color-ink-2); font-size: var(--text-sm); text-decoration: none; }
 .footer__links a:hover { color: var(--color-ink); text-decoration: underline; }
 .footer__legal { display: grid; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
@@ -386,17 +399,16 @@
 
 /* Boutons : aimantés, avec un éclat qui traverse au survol */
 .btn--primary { position: relative; overflow: hidden; isolation: isolate; translate: var(--mx, 0px) var(--my, 0px); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out), translate 300ms var(--ease-out); }
-.btn--primary::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 30%, rgb(43 85 230 / 0.28) 45%, rgb(225 0 15 / 0.28) 55%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
+.btn--primary::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--color-accent) 28%, transparent) 45%, color-mix(in srgb, var(--color-red) 28%, transparent) 55%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
 .btn--primary:hover::after { transform: translateX(120%); transition: transform 750ms var(--ease-out); }
 
 /* Liens : le soulignement devient tricolore au survol */
-.link { background: var(--trico) no-repeat 0 100% / 0% 2px; padding-bottom: 2px; transition: background-size var(--dur-long) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out); }
+.link { background: var(--trico) no-repeat 0 100% / 0% 2px; padding-bottom: var(--space-3xs); transition: background-size var(--dur-long) var(--ease-out), text-decoration-color var(--dur-short) var(--ease-out); }
 .link:hover { background-size: 100% 2px; text-decoration-color: transparent; }
 
 /* Photos inclinables à la souris */
 .shot, .work figure { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 500ms var(--ease-out), clip-path 1300ms var(--ease-in-out) calc(var(--i, 0) * 140ms); }
 .shot__media img { transition: scale 2000ms var(--ease-out), transform 600ms var(--ease-out); }
-.shot:hover .shot__media img { transform: scale(1.04); }
 
 @media (prefers-reduced-motion: reduce) {
   .js-motion [data-split] .w__i, .js-motion .is-split > *, .js-motion [data-page-head] *, .js-motion .steps > li { opacity: 1; transform: none; animation: none; }
@@ -424,19 +436,18 @@
 .nav__sub-btn:hover, .nav__sub[data-open] .nav__sub-btn, .nav__sub:has([aria-current]) .nav__sub-btn { color: var(--color-ink); }
 .nav__sub[data-open] .nav__sub-btn, .nav__sub:has([aria-current]) .nav__sub-btn { background-size: 100% 2px; }
 .nav__sub[data-open] .nav__sub-btn svg { rotate: 180deg; }
-.nav__sub-panel { position: absolute; top: calc(100% + 14px); left: -20px; width: 320px; display: grid; gap: 2px; padding: var(--space-xs); background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-card); box-shadow: 0 24px 60px rgb(0 0 0 / 0.6); opacity: 0; visibility: hidden; translate: 0 -8px; transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-long) var(--ease-out), visibility 0s linear var(--dur-short); }
+.nav__sub-panel { position: absolute; top: calc(100% + 14px); left: -20px; width: 320px; display: grid; gap: var(--space-3xs); padding: var(--space-xs); background: var(--color-paper-2); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: var(--radius-card); opacity: 0; visibility: hidden; translate: 0 -8px; transition: opacity var(--dur-short) var(--ease-out), translate var(--dur-long) var(--ease-out), visibility 0s linear var(--dur-short); }
 .nav__sub-panel::before { content: ""; position: absolute; inset: -15px 0 100%; } /* pont : la souris passe du mot au panneau sans le refermer */
 .nav__sub[data-open] .nav__sub-panel { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
-.nav__menu .nav__sub-panel a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 3px; background: none; color: var(--color-ink); transition: background-color var(--dur-short) var(--ease-out); }
+.nav__menu .nav__sub-panel a { display: grid; gap: var(--space-3xs); padding: var(--space-xs) var(--space-sm); border-radius: 3px; background: none; color: var(--color-ink); transition: background-color var(--dur-short) var(--ease-out); }
 .nav__menu .nav__sub-panel a:hover, .nav__menu .nav__sub-panel a[aria-current] { background: var(--color-paper-3); }
 .nav__menu .nav__sub-panel a[aria-current] { box-shadow: inset 2px 0 0 var(--color-accent); }
 .nav__sub-panel strong { font-weight: 600; }
 .nav__sub-panel span { font-size: var(--text-xs); color: var(--color-muted); }
-.nav__menu .nav__sub-panel .nav__sub-3d { display: block; margin-top: var(--space-2xs); padding-top: 12px; border-top: 1px solid var(--color-rule); border-radius: 0 0 3px 3px; font-size: var(--text-xs); color: var(--color-ink-2); }
-.nav__sub-3d::after { content: " →"; }
+.nav__menu .nav__sub-panel .nav__sub-3d { display: block; white-space: nowrap; margin-top: var(--space-2xs); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); border-radius: 0 0 3px 3px; font-size: var(--text-xs); color: var(--color-ink-2); }
 @media (max-width: 60rem) {
   .nav__menu { max-height: calc(100svh - 72px); overflow-y: auto; }
-  .nav__sub-btn { width: 100%; padding-block: var(--space-md) var(--space-xs); background: none; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: 0.14em; text-transform: uppercase; pointer-events: none; }
+  .nav__sub-btn { width: 100%; padding-block: var(--space-md) var(--space-xs); background: none; color: var(--color-muted); font-size: var(--text-xs); pointer-events: none; }
   .nav__sub-btn svg { display: none; }
   .nav__sub-panel, .nav__sub[data-open] .nav__sub-panel { position: static; width: auto; gap: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; opacity: 1; visibility: inherit; translate: none; transition: none; }
   .nav__sub-panel::before, .nav__sub-panel span { display: none; }

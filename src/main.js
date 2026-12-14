@@ -303,15 +303,21 @@ if (form) {
       box.className = "form__done";
       box.setAttribute("role", "status");
       box.setAttribute("tabindex", "-1");
-      box.innerHTML = `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg><h3>Demande envoyée</h3><p>Merci ${escapeHtml(data.get("nom").trim().split(/\s+/)[0])}, on a bien reçu votre demande. On vous rappelle au ${escapeHtml(data.get("telephone").trim())} pour en parler.</p>`
-        + (demo ? `<p class="form__demo">Site de démonstration&nbsp;: cette demande n’a été envoyée à personne.</p>` : "");
+      // En démo, rien n'est parti : le message le dit d'emblée, sans prétendre l'envoi (Hallmark, gate 70)
+      const titre = demo ? "Rien n’a été envoyé" : "Demande envoyée";
+      const prenom = escapeHtml(data.get("nom").trim().split(/\s+/)[0]);
+      const tel = escapeHtml(data.get("telephone").trim());
+      box.innerHTML = (demo ? "" : `<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 12.5l5 5L20 6.5"/></svg>`) + `<h3>${titre}</h3>`
+        + (demo
+          ? `<p>Site de démonstration&nbsp;: ce formulaire n’est pas encore relié. Une fois en ligne, on vous rappellerait au ${tel} pour en parler.</p>`
+          : `<p>Merci ${prenom}, on a bien reçu votre demande. On vous rappelle au ${tel} pour en parler.</p>`);
       if (etapes.length) {
         const prestations = [...form.querySelectorAll("[name='prestations[]']:checked")].map((c) => c.closest("label").textContent.trim());
         const n = data.getAll("photos[]").filter((p) => p.size > 0).length;
         const vehicule = [data.get("vehicule")?.trim(), data.get("annee")?.trim()].filter(Boolean).join(", ");
         const ligne = (k, v) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`;
         box.classList.add("form__done--etapes");
-        box.querySelector("h3").outerHTML = `<h2 class="display">Demande envoyée</h2>`;
+        box.querySelector("h3").outerHTML = `<h2 class="display">${titre}</h2>`;
         box.insertAdjacentHTML("beforeend", `<dl class="recap">${ligne("Véhicule", vehicule || "Non précisé")}${ligne("Prestations", prestations.join(", ") || "Non précisé")}${ligne("Photos", n ? `${n} ajoutée${n > 1 ? "s" : ""}` : "Aucune")}${ligne("Rappel au", data.get("telephone").trim())}</dl>
           <div class="actions"><a class="btn btn--primary" href="/">Retour à l’accueil</a><a class="btn btn--ghost" href="/realisations/">Voir les réalisations</a></div>`);
       }

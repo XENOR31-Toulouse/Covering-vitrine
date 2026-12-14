@@ -12,7 +12,7 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-reveal: 900ms;
   --color-error: oklch(66% 0.2 27); --color-success: oklch(70% 0.14 150);
-  --container: 1312px; --gutter: 64px; --gap-columns: 40px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --container: 1312px; --gutter: 64px; --gap-columns: 40px; --gap-split: 96px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
   /* Palette tirée du logo : noir du fond, chrome du lettrage, bleu et rouge du blason */
@@ -23,10 +23,31 @@
   --color-red: #E1000F; --color-white: #F9FAFB; --color-on-light: #020202;
   --color-scrim: rgb(2 2 2 / 0.92); --color-scrim-0: rgb(2 2 2 / 0); --color-halo: rgb(2 2 2 / 0.35);
   --color-chrome-hi: #F4F5F7; --color-chrome-lo: #8A909B;
+  /* Reflets bleutés des pages intérieures, éclats de l'impact, vitre de la démo, bord pointillé, texte d'erreur */
+  --color-glint: #A9BBFF; --color-glint-pale: #C8D7FF; --color-debris: #C9C3B8;
+  --color-glass-hi: #0D1016; --color-glass-lo: #050608; --color-dash: #3A3E46; --color-error-ink: #FFB8BA;
   --trico: linear-gradient(90deg, #2B55E6 0%, #FFFFFF 50%, #E1000F 100%);
   --studio: radial-gradient(60% 70% at 70% 55%, #1A1C21 0%, #0A0B0D 55%, #020202 100%);
 
   /* Teintes à essayer : couleurs des échantillons et de la voiture 3D */
+  /* Nuanciers des pages de prestations : un échantillon par finition */
+  --swatch-covering-brillant: linear-gradient(160deg, #FF3B47, #E1000F, #7A0008);
+  --swatch-covering-mat: linear-gradient(160deg, #2A2C31, #2A2C31);
+  --swatch-covering-satine: linear-gradient(160deg, #5A6070, #2E323B, #23262D);
+  --swatch-covering-metallise: linear-gradient(160deg, #5B83FF, #2B55E6, #0F2280);
+  --swatch-covering-chrome: linear-gradient(160deg, #F4F6FA, #8E959F, #FFFFFF, #5E646E, #D9DEE8);
+  --swatch-covering-carbone: linear-gradient(160deg, #34363C, #0D0E10);
+  --swatch-esthetique-lavage-complet: linear-gradient(160deg, #3A4150, #1D2129);
+  --swatch-esthetique-polissage: linear-gradient(160deg, #D9DEE8, #7A818C, #F4F5F7, #5E646E);
+  --swatch-esthetique-ceramique: linear-gradient(160deg, #2B55E6, #0F2280);
+  --swatch-film-brillant: linear-gradient(160deg, #FFFFFF70, #FFFFFF14, #FFFFFF50, #FFFFFF10);
+  --swatch-film-satine: linear-gradient(160deg, #8E949E, #4A4F58);
+  --swatch-vitres-tres-clair: linear-gradient(160deg, #5A6472, #454D58);
+  --swatch-vitres-clair: linear-gradient(160deg, #3F4752, #2E343C);
+  --swatch-vitres-moyen: linear-gradient(160deg, #2A3038, #1E2228);
+  --swatch-vitres-fonce: linear-gradient(160deg, #181B20, #101216);
+  --swatch-vitres-tres-fonce: linear-gradient(160deg, #0C0D10, #050506);
+
   --c-rouge: #C8000C; --c-orange: #E4570A; --c-vert: #1C7A4E; --c-bleu: #2B55E6; --c-blanc: #ECEDEF; --c-gris: #8A919C; --c-anthracite: #4B5059; --c-noir: #17181B;
 
   --font-display: "Archivo Variable", "Archivo secours", ui-sans-serif, system-ui, sans-serif;
